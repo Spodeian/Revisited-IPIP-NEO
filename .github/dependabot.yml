@@ -20,3 +20,6 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    ignore:
+      # Its tag is the toolchain version, which moves with the whole ecosystem.
+      - dependency-name: "dtolnay/rust-toolchain"

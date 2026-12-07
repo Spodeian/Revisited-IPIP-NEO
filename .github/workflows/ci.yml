@@ -1,10 +1,11 @@
 name: Continuous Integration & Test Suite
 
+# A second check on `main` only; `dev` is checked with tools/local-ci.sh.
 on:
   push:
-    branches: [ "main", "dev" ]
+    branches: [main]
   pull_request:
-    branches: [ "main", "dev" ]
+    branches: [main]
     types: [ opened, synchronize, reopened, labeled, unlabeled ]
   workflow_dispatch:
 

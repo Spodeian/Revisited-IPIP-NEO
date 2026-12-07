@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Refuses to push to `main`, or to push a release tag, unless that commit passed
+# tools/local-ci.sh. Other branches are never held up.
+# Turn on per clone:  git config core.hooksPath .githooks
+set -u
+records="$(git rev-parse --git-common-dir)/local-ci"
+while read -r _ sha remote_ref _; do
+  case $remote_ref in
+    refs/heads/main | refs/tags/v[0-9]*) ;;
+    *) continue ;;
+  esac
+  if [ -z "${sha//0/}" ]; then
+    [ "$remote_ref" = refs/heads/main ] || continue # deleting a tag releases nothing
+    echo "pre-push: refusing to delete main" >&2
+    exit 1
+  fi
+  sha=$(git rev-parse --verify -q "$sha^{commit}") || exit 1 # an annotated tag names a tag object
+  if [ ! -f "$records/$sha" ] && [ "$sha" = "$(git rev-parse HEAD)" ]; then
+    echo "pre-push: no result for $sha, running the checks" >&2
+    bash tools/local-ci.sh >&2 </dev/null
+    echo "pre-push: after the push, run tools/local-ci.sh again to post the local-ci status" >&2
+  fi
+  if [ "$(head -n 1 "$records/$sha" 2>/dev/null)" != pass ]; then
+    echo "pre-push: $sha has not passed the checks; check it out and run: bash tools/local-ci.sh" >&2
+    exit 1
+  fi
+  echo "pre-push: $(tail -n 1 "$records/$sha")" >&2
+done
