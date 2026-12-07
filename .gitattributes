@@ -12,3 +12,6 @@
 *.png binary
 *.wasm binary
 *.ico binary
+
+# Shell scripts must keep LF line endings or bash cannot run them on Windows.
+.githooks/* text eol=lf
