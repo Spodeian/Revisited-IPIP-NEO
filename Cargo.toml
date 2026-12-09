@@ -43,13 +43,13 @@ shared = { path = "crates/shared" }
 app = { path = "crates/app" }
 winit = { version = "0.30", default-features = false }
 android-activity = { version = "0.6", default-features = false, features = ["native-activity"] }
-spodeian-cache = { git = "https://github.com/Spodeian/spodeian-core", tag = "v3.5.1", version = "^1.1.0" }
-spodeian-tokens = { git = "https://github.com/Spodeian/spodeian-core", tag = "v3.5.1", version = "^1.1.0" }
-spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = "v3.5.1", version = "^1.1.0" }
-spodeian-export = { git = "https://github.com/Spodeian/spodeian-core", tag = "v3.5.1", version = "^2.0.0" }
-spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v3.5.1", version = "^0.1.0" }
-spodeian-web-utils = { git = "https://github.com/Spodeian/spodeian-core", tag = "v3.5.1", version = "^1.1.0" }
-spodeian-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v3.5.1", version = "^1.0.0" }
+spodeian-cache = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0", version = "^1.1.0" }
+spodeian-tokens = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0", version = "^1.1.0" }
+spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0", version = "^1.1.0" }
+spodeian-export = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0", version = "^2.0.0" }
+spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0", version = "^0.1.0" }
+spodeian-web-utils = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0", version = "^1.1.0" }
+spodeian-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.0.0", version = "^1.0.0" }
 criterion = "0.5"
 
 
