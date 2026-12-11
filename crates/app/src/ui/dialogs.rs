@@ -146,8 +146,17 @@ impl PersonalityApp {
         let show_ephemeral = is_ephemeral && !self.dismissed_ephemeral_warning;
         let show_quota = quota_exceeded && !self.dismissed_quota_warning;
 
-        if show_combined || show_ephemeral || show_quota {
-            let (msg, fill_color, stroke_color, text_color) = if show_combined {
+        let show_unreadable = self.storage_unreadable && !self.dismissed_unreadable_warning;
+
+        if show_unreadable || show_combined || show_ephemeral || show_quota {
+            let (msg, fill_color, stroke_color, text_color) = if show_unreadable {
+                (
+                    "Your saved assessment could not be read. It is kept, and nothing new is being saved: download a backup of new answers before closing.",
+                    egui::Color32::from_rgba_premultiplied(35, 20, 20, 245),
+                    egui::Color32::from_rgb(240, 80, 80),
+                    egui::Color32::from_rgb(255, 120, 120),
+                )
+            } else if show_combined {
                 (
                     "Storage Warning: Running in ephemeral storage and quota is constrained.",
                     egui::Color32::from_rgba_premultiplied(35, 20, 20, 245),
@@ -211,7 +220,9 @@ impl PersonalityApp {
                                             .on_hover_text("Dismiss this warning banner")
                                             .clicked()
                                         {
-                                            if show_combined {
+                                            if show_unreadable {
+                                                self.dismissed_unreadable_warning = true;
+                                            } else if show_combined {
                                                 self.dismissed_combined_warning = true;
                                             } else if show_ephemeral {
                                                 self.dismissed_ephemeral_warning = true;

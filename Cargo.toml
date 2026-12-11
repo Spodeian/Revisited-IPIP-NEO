@@ -47,7 +47,7 @@ spodeian-cache = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.
 spodeian-tokens = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.1.0", version = "^1.1.0" }
 spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.1.0", version = "^1.1.0" }
 spodeian-export = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.1.0", version = "^2.0.0" }
-spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.1.0", version = "^0.1.0" }
+spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.1.0", version = "^0.2.0" }
 spodeian-web-utils = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.1.0", version = "^1.1.0" }
 spodeian-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v4.1.0", version = "^1.0.0" }
 criterion = "0.5"

@@ -467,3 +467,20 @@ fn test_command_palette_actions_execution() {
     assert!(!app.execute_palette_command("nonexistent_command", 9.0));
     clean_disk_artifacts();
 }
+
+#[test]
+fn a_save_from_before_app_store_keeps_its_answers() {
+    use app::storage_manager::SavedState;
+    use spodeian_persist::StoreState;
+
+    let mut old = AppState::default();
+    old.questionnaire.answer_question(0, Response::Agree);
+    // What the earlier IndexedDB record held: the bare state as JSON.
+    let record = serde_json::to_value(&old).unwrap();
+
+    let SavedState(loaded) = SavedState::migrate(0, record).unwrap();
+    assert_eq!(
+        loaded.questionnaire.questions[0].response,
+        Some(Response::Agree)
+    );
+}

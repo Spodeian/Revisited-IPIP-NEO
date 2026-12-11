@@ -267,6 +267,7 @@ impl PersonalityApp {
 
                         if let Some(save_t) = self.last_save_time
                             && current_time - save_t < 2.5
+                            && !self.storage_unreadable
                         {
                             ui.colored_label(egui::Color32::from_rgb(70, 180, 90), "✓ Saved")
                                 .on_hover_text("Assessment responses save automatically to local storage");

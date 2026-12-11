@@ -10,6 +10,7 @@ pub use spodeian_persist::{
     trigger_text_download,
 };
 
+use spodeian_persist::{OpenOptions, StoreHandle, StoreState};
 use tracing::{info, warn};
 
 /// Primary dedicated storage key used across `eframe::Storage`, `localStorage`, and disk backups.
@@ -126,85 +127,36 @@ pub fn save_state_multi_tier(key: &str, json_str: &str) -> Result<StorageBackend
 }
 
 // ---------------------------------------------------------------------------
-// Browser persistence: the whole state is one IndexedDB record, loaded once at startup
-// and saved in the background (`spodeian_persist::WebStateStore`). Earlier versions
-// saved large states only to IndexedDB but never read them back, so a reload restored an
-// older local storage copy.
+// The saved assessment lives in `spodeian_persist::AppStore`: IndexedDB in the browser, a
+// file in the app's data folder natively. Loading and saving never block the UI.
 // ---------------------------------------------------------------------------
 
-#[cfg(target_arch = "wasm32")]
-thread_local! {
-    static WEB_STORE: std::cell::RefCell<Option<spodeian_persist::WebStateStore>> =
-        const { std::cell::RefCell::new(None) };
+/// [`shared::AppState`] as the store keeps it. Earlier saves are the bare state, which the
+/// default migration reads.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(transparent)]
+pub struct SavedState(pub shared::AppState);
+
+impl StoreState for SavedState {
+    const SCHEMA: u32 = 1;
 }
 
-/// Starts loading the saved state from IndexedDB (browser only). The result arrives
-/// through [`take_loaded_web_state`]; `ctx` is repainted when it does.
-pub fn open_web_store(ctx: &eframe::egui::Context) {
-    #[cfg(target_arch = "wasm32")]
-    {
-        let ctx = ctx.clone();
-        let legacy = spodeian_persist::LegacyLocations {
-            local_storage_keys: vec![DEDICATED_STORAGE_KEY.into(), eframe::APP_KEY.into()],
-            databases: vec![],
-        };
-        let store = spodeian_persist::WebStateStore::open(
-            "revisited-ipip-neo-state",
-            DEDICATED_STORAGE_KEY,
-            legacy,
-            move || ctx.request_repaint(),
-        );
-        WEB_STORE.with(|s| *s.borrow_mut() = Some(store));
+/// Where the state is now, and where earlier versions left it.
+pub fn store_options() -> OpenOptions {
+    OpenOptions::new("revisited-ipip-neo")
+        // `with_legacy_keys` replaces the list, so it comes before the database.
+        .with_legacy_keys([DEDICATED_STORAGE_KEY, eframe::APP_KEY])
+        .with_legacy_database("revisited-ipip-neo-state", DEDICATED_STORAGE_KEY)
+}
+
+/// Starts loading the saved state; `ctx` is repainted when a load or save finishes.
+pub fn open_store(ctx: &eframe::egui::Context) -> Option<StoreHandle<SavedState>> {
+    // shortcut: `AppStore` has no data folder on Android yet, so it keeps the older saving.
+    if cfg!(target_os = "android") {
+        return None;
     }
-    #[cfg(not(target_arch = "wasm32"))]
-    let _ = ctx;
-}
-
-/// The state loaded from IndexedDB, once: `Some(None)` means nothing was saved there yet
-/// (save the current state to move it in). Always `None` on native.
-pub fn take_loaded_web_state() -> Option<Option<shared::AppState>> {
-    #[cfg(target_arch = "wasm32")]
-    return WEB_STORE
-        .with(|s| s.borrow().as_ref().and_then(|store| store.take_loaded()))
-        .map(|saved| {
-            saved.and_then(|json| {
-                deserialize_app_state(&json)
-                    .map_err(|e| tracing::warn!("Ignoring unreadable saved state: {e}"))
-                    .ok()
-            })
-        });
-    #[cfg(not(target_arch = "wasm32"))]
-    None
-}
-
-/// The result of the most recent finished browser save, once: `Ok(())` when IndexedDB
-/// confirmed it. Always `None` on native.
-pub fn take_web_save_outcome() -> Option<Result<(), String>> {
-    #[cfg(target_arch = "wasm32")]
-    return WEB_STORE
-        .with(|s| s.borrow().as_ref().and_then(|store| store.take_outcome()))
-        .map(|outcome| match outcome {
-            spodeian_persist::SaveOutcome::Saved => Ok(()),
-            spodeian_persist::SaveOutcome::Failed(message) => Err(message),
-            other => Err(format!("{other:?}")),
-        });
-    #[cfg(not(target_arch = "wasm32"))]
-    None
-}
-
-/// Queues `json` to be written to IndexedDB. Returns `false` (doing nothing) on native or
-/// before [`open_web_store`] ran, so the caller can fall back to its native save.
-pub fn queue_web_save(json: &str) -> bool {
-    #[cfg(target_arch = "wasm32")]
-    return WEB_STORE.with(|s| {
-        s.borrow().as_ref().is_some_and(|store| {
-            store.queue_save(json.to_string());
-            true
-        })
-    });
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let _ = json;
-        false
-    }
+    let ctx = ctx.clone();
+    Some(StoreHandle::open(store_options(), move || {
+        ctx.request_repaint()
+    }))
 }
