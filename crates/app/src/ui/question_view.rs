@@ -215,7 +215,7 @@ impl PersonalityApp {
                                 let p_text = progress_text.clone();
                                 pb_resp.widget_info(move || {
                                     egui::WidgetInfo::labeled(
-                                        egui::WidgetType::ProgressIndicator,
+                                        egui::Role::ProgressIndicator,
                                         true,
                                         format!("Questionnaire assessment progress: {}", p_text),
                                     )

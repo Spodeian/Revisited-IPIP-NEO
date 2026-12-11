@@ -179,7 +179,7 @@ impl PersonalityApp {
                 )
             };
 
-            egui::Area::new(egui::Id::new("storage_warning_banner_area"))
+            egui::Area::new(egui::Id::unique("storage_warning_banner_area"))
                 .order(egui::Order::Foreground)
                 .anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0.0, -20.0))
                 .show(ctx, |ui| {
