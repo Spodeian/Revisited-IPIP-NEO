@@ -10,10 +10,12 @@ use shared::{
 use spodeian_ui::{CommandEntry, CommandPaletteWidget};
 use tracing::{info, warn};
 
+use spodeian_persist::StoreHandle;
+use spodeian_persist::app_store::SaveOutcome;
+
 use crate::storage_manager::{
-    DEDICATED_STORAGE_KEY, StorageBackend, StorageDiagnostics, load_state_multi_tier,
-    open_web_store, query_storage_diagnostics, queue_web_save, save_state_multi_tier,
-    take_loaded_web_state, take_web_save_outcome, trigger_binary_download,
+    DEDICATED_STORAGE_KEY, SavedState, StorageBackend, StorageDiagnostics, load_state_multi_tier,
+    open_store, query_storage_diagnostics, save_state_multi_tier, trigger_binary_download,
 };
 use crate::types::{ExportFormat, ScreenConstraints};
 
@@ -45,6 +47,14 @@ pub struct PersonalityApp {
     pub undo_notification_time: Option<f64>,
     pub redo_notification_time: Option<f64>,
     pub storage_diag: StorageDiagnostics,
+    /// `None` outside the browser; see `open_store`.
+    pub store: Option<StoreHandle<SavedState>>,
+    /// The saved answers have not arrived, so nothing can be answered yet: they would
+    /// replace whatever was entered meanwhile.
+    pub store_loading: bool,
+    /// The saved assessment could not be read, so nothing is written over it.
+    pub storage_unreadable: bool,
+    pub dismissed_unreadable_warning: bool,
     pub show_storage_modal: bool,
     pub dismissed_ephemeral_warning: bool,
     pub dismissed_quota_warning: bool,
@@ -140,6 +150,10 @@ impl PersonalityApp {
             last_save_time: None,
             undo_notification_time: None,
             redo_notification_time: None,
+            store: None,
+            store_loading: false,
+            storage_unreadable: false,
+            dismissed_unreadable_warning: false,
             storage_diag: query_storage_diagnostics(),
             show_storage_modal: false,
             dismissed_ephemeral_warning: false,
@@ -204,18 +218,26 @@ impl PersonalityApp {
             }
         }
 
-        // In the browser the IndexedDB copy follows a moment later (see `apply_storage_events`).
-        open_web_store(&cc.egui_ctx);
         let mut app = Self::from_initialized_state(state, is_viewing_shared_link);
         app.saved_local_state = saved_local_state;
+        // The stored copy follows (a moment later in the browser): see `apply_storage_events`.
+        app.store = open_store(&cc.egui_ctx);
+        app.store_loading = app.store.is_some();
         app
     }
 
-    /// Applies results from the browser store: the state loaded at startup, and the
-    /// outcome of each finished save. Does nothing on native.
-    fn apply_storage_events(&mut self) {
-        match take_loaded_web_state() {
-            Some(Some(mut loaded)) => {
+    /// Applies results from the store: the state loaded at startup, and the outcome of
+    /// each finished save.
+    pub fn apply_storage_events(&mut self) {
+        let Some(store) = self.store.clone() else {
+            return;
+        };
+        let loaded = store.take_loaded();
+        if loaded.is_some() {
+            self.store_loading = false;
+        }
+        match loaded {
+            Some(Ok(Some(SavedState(mut loaded)))) => {
                 // Same preparation `new` gives a loaded state.
                 if loaded.questionnaire.unanswered_count() == 0
                     && !loaded.questionnaire.questions.is_empty()
@@ -231,25 +253,30 @@ impl PersonalityApp {
                 }
                 self.storage_diag.backend = StorageBackend::IndexedDb;
             }
-            // Nothing in IndexedDB yet: move whatever loaded at startup into it.
-            Some(None) => self.persist_state(),
+            // Nothing stored yet: move whatever loaded at startup into the store.
+            Some(Ok(None)) => self.persist_state(),
+            Some(Err(e)) => {
+                warn!("The saved assessment could not be read ({e}).");
+                self.storage_unreadable = true;
+                self.storage_diag.backend = StorageBackend::MemoryOnly;
+            }
             None => {}
         }
-        match take_web_save_outcome() {
-            Some(Ok(())) => {
-                self.storage_diag.backend = StorageBackend::IndexedDb;
-                self.storage_diag.quota_exceeded = false;
-            }
-            Some(Err(message)) => {
-                warn!("Saving failed ({message}).");
-                let quota = message.contains("QuotaExceeded");
+        match store.take_outcome() {
+            Some(SaveOutcome::Failed(e)) if !self.storage_unreadable => {
+                warn!("Saving failed ({e}).");
+                let quota = e.to_string().contains("QuotaExceeded");
                 if quota && self.compact_history_if_it_shrinks() {
                     self.persist_state();
                 } else {
                     self.storage_diag.quota_exceeded = quota;
                 }
             }
-            None => {}
+            Some(SaveOutcome::Saved) => {
+                self.storage_diag.backend = StorageBackend::IndexedDb;
+                self.storage_diag.quota_exceeded = false;
+            }
+            _ => {}
         }
     }
 
@@ -350,12 +377,13 @@ impl PersonalityApp {
             return;
         }
 
+        // The result (and any compaction retry) is handled in `apply_storage_events`.
+        if let Some(store) = &self.store {
+            store.queue_save(SavedState(self.state.clone()));
+            return;
+        }
+
         if let Ok(json_str) = serde_json::to_string(&self.state) {
-            // Browser: queued for IndexedDB; the result (and any compaction retry) is handled
-            // in `apply_storage_events`.
-            if queue_web_save(&json_str) {
-                return;
-            }
             match save_state_multi_tier(DEDICATED_STORAGE_KEY, &json_str) {
                 Ok(backend) => {
                     self.storage_diag.backend = backend;
@@ -488,6 +516,10 @@ impl eframe::App for PersonalityApp {
         }
 
         self.apply_theme(ui.ctx());
+        if self.store_loading {
+            ui.centered_and_justified(|ui| ui.label("Loading your saved answers…"));
+            return;
+        }
         if self.state.config.theme.is_high_contrast() || self.state.config.dyslexia_friendly {
             ui.spacing_mut().interact_size = egui::vec2(44.0, 44.0);
             ui.spacing_mut().button_padding = egui::vec2(14.0, 10.0);

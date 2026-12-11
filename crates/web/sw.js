@@ -1,6 +1,6 @@
 // Service Worker for Revisited IPIP-NEO
 // Strategy: Cache-First with Background Network Revalidation (Stale-While-Revalidate)
-const CACHE_NAME = 'ipip-neo-cache-v20260912';
+const CACHE_NAME = 'ipip-neo-cache-v20261211';
 
 // Static assets to pre-cache on install
 const PRECACHE_ASSETS = [
@@ -31,11 +31,18 @@ self.addEventListener('install', (event) => {
 // 2. Purge all legacy caches on activation and claim clients
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      )
-    ).then(() => self.clients.claim())
+    caches.keys().then(async (keys) => {
+      const old = keys.filter((key) => key !== CACHE_NAME);
+      await Promise.all(old.map((key) => caches.delete(key)));
+      await self.clients.claim();
+      // After an update, reload open tabs: an older version left running can no longer
+      // save once the newer one has moved the data.
+      if (old.length) {
+        const tabs = await self.clients.matchAll({ type: 'window' });
+        // Not awaited: the reload's own request waits for activation to finish.
+        tabs.forEach((tab) => tab.navigate(tab.url).catch(() => {}));
+      }
+    })
   );
 });
 

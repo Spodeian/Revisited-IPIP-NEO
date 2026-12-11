@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 
 ## [Unreleased]
 
+### Changed
+
+- The web app keeps your assessment in the shared `AppStore`. Earlier saves move across the
+  first time it loads. **Rolling back past this release hides moved saves.**
+- A save that cannot be read is now kept and reported, not replaced by an empty assessment.
+- Open tabs reload after an update, so none keeps running a version that can no longer save.
+
 ### Added
 - Versioned `FullAssessmentReport` (`REPORT_SCHEMA_VERSION = 2` with v1 serde fallback) and privacy-preserving `ShareableSummaryReport` (`export_shareable_summary_json`).
 - Swappable `NormParameters` / `NormSet` priors (`z_score`, `percentile_estimate`) and `construct_narrative` helpers.
