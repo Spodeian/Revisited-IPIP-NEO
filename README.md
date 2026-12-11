@@ -4,10 +4,10 @@
 [![GitHub Pages](https://github.com/Spodeian/Revisited-IPIP-NEO/actions/workflows/static.yml/badge.svg)](https://github.com/Spodeian/Revisited-IPIP-NEO/actions/workflows/static.yml)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE.md)
 [![Rust: 2024 Edition](https://img.shields.io/badge/Rust-2024%20Edition-orange.svg)](https://www.rust-lang.org)
-[![egui: 0.36](https://img.shields.io/badge/egui-0.36-blueviolet.svg)](https://github.com/emilk/egui)
+[![egui: 0.38](https://img.shields.io/badge/egui-0.38-blueviolet.svg)](https://github.com/emilk/egui)
 [![Cloudflare Pages: v3](https://img.shields.io/badge/Cloudflare%20Pages-Build%20System%20v3-F38020.svg)](https://pages.cloudflare.com)
 
-A modular, production-ready psychometric assessment application built with Rust and [`egui 0.36`](https://github.com/emilk/egui) targeting **Serverless Web (WASM / Cloudflare Pages / PWA)** and **Native Desktop (Windows, macOS, Linux)** platforms. It administers a comprehensive 221-item questionnaire using a mathematically optimized standard error reduction sequence.
+A modular, production-ready psychometric assessment application built with Rust and [`egui 0.38`](https://github.com/emilk/egui) targeting **Serverless Web (WASM / Cloudflare Pages / PWA)** and **Native Desktop (Windows, macOS, Linux)** platforms. It administers a comprehensive 221-item questionnaire using a mathematically optimized standard error reduction sequence.
 
 ---
 

@@ -7,6 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 
 ### Changed
 
+- egui 0.38. On desktop the saved window size and position are forgotten once, the first time
+  the new version runs. Other saved data is kept.
 - The web app keeps your assessment in the shared `AppStore`. Earlier saves move across the
   first time it loads. **Rolling back past this release hides moved saves.**
 - A save that cannot be read is now kept and reported, not replaced by an empty assessment.
