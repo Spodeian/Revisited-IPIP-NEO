@@ -671,7 +671,7 @@ impl PersonalityApp {
         let ci_label_str = ci_label.to_string();
         response.widget_info(move || {
             egui::WidgetInfo::labeled(
-                egui::WidgetType::ProgressIndicator,
+                egui::Role::ProgressIndicator,
                 true,
                 format!(
                     "Score gauge: normalized score {:+.2}, standard error {:.2}, {} confidence interval [{:+.2}, {:+.2}]",
@@ -715,7 +715,7 @@ impl PersonalityApp {
             let tier_label_str = tier.label().to_string();
             tier_badge_resp.widget_info(move || {
                 egui::WidgetInfo::labeled(
-                    egui::WidgetType::Other,
+                    egui::Role::Unknown,
                     true,
                     format!("Construct tier classification: {}", tier_label_str),
                 )
