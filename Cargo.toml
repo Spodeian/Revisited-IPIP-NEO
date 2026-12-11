@@ -78,7 +78,8 @@ incremental = false
 [profile.dev]
 opt-level = 0
 codegen-units = 256
-debug = true
+# Enough for line numbers in backtraces. tools/local-ci.sh uses the same setting.
+debug = "line-tables-only"
 
 [profile.dev.build-override]
 opt-level = 2
