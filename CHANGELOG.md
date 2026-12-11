@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
   first time it loads. **Rolling back past this release hides moved saves.**
 - A save that cannot be read is now kept and reported, not replaced by an empty assessment.
 - Open tabs reload after an update, so none keeps running a version that can no longer save.
+- If loading your saved answers stalls, you can continue without saving. They are left as they are.
 
 ### Added
 - Versioned `FullAssessmentReport` (`REPORT_SCHEMA_VERSION = 2` with v1 serde fallback) and privacy-preserving `ShareableSummaryReport` (`export_shareable_summary_json`).

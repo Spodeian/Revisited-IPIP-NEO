@@ -484,3 +484,18 @@ fn a_save_from_before_app_store_keeps_its_answers() {
         Some(Response::Agree)
     );
 }
+
+#[test]
+fn giving_up_on_a_stalled_load_saves_nothing() {
+    let mut app = PersonalityApp {
+        store_loading: true,
+        ..Default::default()
+    };
+
+    app.skip_loading();
+    app.persist_state();
+
+    assert!(!app.store_loading && app.storage_unreadable && app.store.is_none());
+    // A save would have replaced this with the backend it used.
+    assert_eq!(app.storage_diag.backend, app::StorageBackend::MemoryOnly);
+}
