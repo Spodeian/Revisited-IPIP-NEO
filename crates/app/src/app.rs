@@ -228,6 +228,15 @@ impl PersonalityApp {
 
     /// Applies results from the store: the state loaded at startup, and the outcome of
     /// each finished save.
+    /// Gives up on a stalled load. The store is dropped so that a late result cannot
+    /// replace new answers, and nothing is written over the unread ones.
+    pub fn skip_loading(&mut self) {
+        self.store = None;
+        self.store_loading = false;
+        self.storage_unreadable = true;
+        self.storage_diag.backend = StorageBackend::MemoryOnly;
+    }
+
     pub fn apply_storage_events(&mut self) {
         let Some(store) = self.store.clone() else {
             return;
@@ -373,7 +382,7 @@ impl PersonalityApp {
     /// Immediately persist current state to storage tier.
     /// Skips writing when inspecting a shared guest link.
     pub fn persist_state(&mut self) {
-        if self.is_viewing_shared_link {
+        if self.is_viewing_shared_link || self.storage_unreadable {
             return;
         }
 
@@ -517,7 +526,19 @@ impl eframe::App for PersonalityApp {
 
         self.apply_theme(ui.ctx());
         if self.store_loading {
-            ui.centered_and_justified(|ui| ui.label("Loading your saved answers…"));
+            ui.vertical_centered(|ui| {
+                ui.add_space(ui.available_height() / 3.0);
+                ui.label("Loading your saved answers…");
+                // The browser's database can stall; do not strand the user here.
+                if ui.input(|i| i.time) > 5.0 {
+                    ui.label("This is taking a while. Closing other tabs of this site may help.");
+                    if ui.button("Continue without saving").clicked() {
+                        self.skip_loading();
+                    }
+                }
+            });
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_secs(1));
             return;
         }
         if self.state.config.theme.is_high_contrast() || self.state.config.dyslexia_friendly {
