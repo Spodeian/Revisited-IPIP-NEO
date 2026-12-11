@@ -47,8 +47,11 @@ pub struct PersonalityApp {
     pub undo_notification_time: Option<f64>,
     pub redo_notification_time: Option<f64>,
     pub storage_diag: StorageDiagnostics,
-    /// `None` on Android and in tests; see `open_store`.
+    /// `None` outside the browser; see `open_store`.
     pub store: Option<StoreHandle<SavedState>>,
+    /// The saved answers have not arrived, so nothing can be answered yet: they would
+    /// replace whatever was entered meanwhile.
+    pub store_loading: bool,
     /// The saved assessment could not be read, so nothing is written over it.
     pub storage_unreadable: bool,
     pub dismissed_unreadable_warning: bool,
@@ -148,6 +151,7 @@ impl PersonalityApp {
             undo_notification_time: None,
             redo_notification_time: None,
             store: None,
+            store_loading: false,
             storage_unreadable: false,
             dismissed_unreadable_warning: false,
             storage_diag: query_storage_diagnostics(),
@@ -218,6 +222,7 @@ impl PersonalityApp {
         app.saved_local_state = saved_local_state;
         // The stored copy follows (a moment later in the browser): see `apply_storage_events`.
         app.store = open_store(&cc.egui_ctx);
+        app.store_loading = app.store.is_some();
         app
     }
 
@@ -227,12 +232,11 @@ impl PersonalityApp {
         let Some(store) = self.store.clone() else {
             return;
         };
-        let backend = if cfg!(target_arch = "wasm32") {
-            StorageBackend::IndexedDb
-        } else {
-            StorageBackend::DiskFile
-        };
-        match store.take_loaded() {
+        let loaded = store.take_loaded();
+        if loaded.is_some() {
+            self.store_loading = false;
+        }
+        match loaded {
             Some(Ok(Some(SavedState(mut loaded)))) => {
                 // Same preparation `new` gives a loaded state.
                 if loaded.questionnaire.unanswered_count() == 0
@@ -247,7 +251,7 @@ impl PersonalityApp {
                     self.selected_comparison_idx = loaded.profile_history.len().checked_sub(1);
                     self.state = loaded;
                 }
-                self.storage_diag.backend = backend;
+                self.storage_diag.backend = StorageBackend::IndexedDb;
             }
             // Nothing stored yet: move whatever loaded at startup into the store.
             Some(Ok(None)) => self.persist_state(),
@@ -269,7 +273,7 @@ impl PersonalityApp {
                 }
             }
             Some(SaveOutcome::Saved) => {
-                self.storage_diag.backend = backend;
+                self.storage_diag.backend = StorageBackend::IndexedDb;
                 self.storage_diag.quota_exceeded = false;
             }
             _ => {}
@@ -512,6 +516,10 @@ impl eframe::App for PersonalityApp {
         }
 
         self.apply_theme(ui.ctx());
+        if self.store_loading {
+            ui.centered_and_justified(|ui| ui.label("Loading your saved answers…"));
+            return;
+        }
         if self.state.config.theme.is_high_contrast() || self.state.config.dyslexia_friendly {
             ui.spacing_mut().interact_size = egui::vec2(44.0, 44.0);
             ui.spacing_mut().button_padding = egui::vec2(14.0, 10.0);

@@ -127,8 +127,8 @@ pub fn save_state_multi_tier(key: &str, json_str: &str) -> Result<StorageBackend
 }
 
 // ---------------------------------------------------------------------------
-// The saved assessment lives in `spodeian_persist::AppStore`: IndexedDB in the browser, a
-// file in the app's data folder natively. Loading and saving never block the UI.
+// In the browser the saved assessment lives in `spodeian_persist::AppStore` (IndexedDB),
+// loaded and saved without blocking the UI. Native builds keep eframe's storage.
 // ---------------------------------------------------------------------------
 
 /// [`shared::AppState`] as the store keeps it. Earlier saves are the bare state, which the
@@ -151,8 +151,9 @@ pub fn store_options() -> OpenOptions {
 
 /// Starts loading the saved state; `ctx` is repainted when a load or save finishes.
 pub fn open_store(ctx: &eframe::egui::Context) -> Option<StoreHandle<SavedState>> {
-    // shortcut: `AppStore` has no data folder on Android yet, so it keeps the older saving.
-    if cfg!(target_os = "android") {
+    // shortcut: native keeps eframe storage. A second copy there would win over newer
+    // answers after a rollback, and `AppStore` has no data folder on Android yet.
+    if cfg!(not(target_arch = "wasm32")) {
         return None;
     }
     let ctx = ctx.clone();
