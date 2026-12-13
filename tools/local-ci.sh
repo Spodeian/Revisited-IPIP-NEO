@@ -76,6 +76,14 @@ _share_cores() {
   runs=$(find "$_slots" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)
   [ "$runs" -ge 1 ] || runs=1
   export CARGO_BUILD_JOBS=$(((_cores + runs - 1) / runs))
+  # A linking job can need gigabytes, so allow one per 2 GB of free memory and swap (this
+  # run's share of it). Where /proc/meminfo does not exist, only the cores limit.
+  local fit
+  fit=$(awk -v runs="$runs" '/^(MemFree|SwapFree):/ { kb += $2 } END { if (kb) print int(kb / 2097152 / runs) }' \
+    "${LOCAL_CI_MEMINFO:-/proc/meminfo}" 2>/dev/null || true)
+  if [ -n "$fit" ] && [ "$fit" -lt "$CARGO_BUILD_JOBS" ]; then
+    CARGO_BUILD_JOBS=$((fit > 2 ? fit : 2))
+  fi
   export NEXTEST_TEST_THREADS=$CARGO_BUILD_JOBS
   export E2E_PORT=$((8800 + _slot * 10))
 }
