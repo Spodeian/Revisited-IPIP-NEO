@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Conventional Commits (ecosystem plan §18.3). Turned on with the other hooks:
+#   git config core.hooksPath .githooks
+set -u
+die() { echo "commit-msg: $1 (plan §18.3)" >&2; exit 1; }
+# Without git's comment lines, and without the diff that `commit -v` appends.
+message=$(sed '/^# -* >8 -*$/,$d' "$1" | grep -v '^#' | tr -d '\r' |
+  sed '/[^[:space:]]/,$!d') # git has not yet dropped leading blank lines when this runs
+subject=$(printf '%s\n' "$message" | head -1)
+case $subject in "Merge "* | "Revert "* | "fixup! "* | "squash! "* | "amend! "* | "") exit 0 ;; esac
+[[ $subject =~ ^(feat|fix|perf|refactor|test|docs|ci|build|chore|revert)(\([^\)]*\))?(!?):\ .+ ]] ||
+  die "the subject must be 'type(scope): subject'"
+breaking=${BASH_REMATCH[3]} type=${BASH_REMATCH[1]}
+[ ${#subject} -le 72 ] || die "the subject is over 72 characters"
+body=$(printf '%s\n' "$message" | tail -n +2 | grep -vE '^([A-Za-z-]+-[Bb]y|Refs):' | grep -c '[^[:space:]]')
+case $type in feat | fix | perf) [ "$body" -gt 0 ] || die "$type needs a body that says why" ;; esac
+[ -z "$breaking" ] || printf '%s\n' "$message" | grep -q '^BREAKING CHANGE: .' ||
+  die "'!' needs a 'BREAKING CHANGE:' line saying what to do"

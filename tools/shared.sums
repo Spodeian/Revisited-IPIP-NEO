@@ -1,0 +1,10 @@
+25227e7785e46481b9e90b7394de1b82d809bb86 .githooks/commit-msg
+006fbf8132598eb08fb09a125d23de130cd5494a .githooks/pre-push
+28e3dcbc403ad4a74d292318a34d3e3cd971d3d6 .github/pull_request_template.md
+bcd6e481fd752e261573870b52faaf90d7f7281f AGENTS.md
+43c994c2d3617f947bcb5adf1933e21dabe46bb5 CLAUDE.md
+5f7e9c8470bc1626afa954419e97c234d0c33ca3 tools/coverage.sh
+ddf1a42782ac03856287efe3121f6aead120ffe2 tools/local-ci.sh
+975a5677953503d5252cee6d8d3356cc64623616 tools/merge.sh
+c262439c9849c0459dc6d45caa80e35e70e27c14 tools/release.sh
+092583ad5f9abab930bf260243c6c7d22fd1c5ff tools/test-pre-push.sh

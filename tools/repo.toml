@@ -1,0 +1,11 @@
+# This repo's settings (ecosystem plan §18.8). Classes decide what changed lines need (§18.2):
+# the longest matching path wins, and anything not listed is standard.
+kind = "app"
+live_client_site = false
+coverage = 41 # total line coverage (41.93%); a release may not fall more than a point below it
+
+[classes]
+critical = ["crates/shared/"] # psychometric scoring, TGA, saved state and migrations
+standard = []
+surface = ["crates/app/", "crates/desktop/", "crates/web/"]
+experiment = []

@@ -47,3 +47,6 @@ accesskit = ["eframe/accesskit"]
 persistence = ["eframe/persistence"]
 wgpu = ["eframe/wgpu"]
 glow = ["eframe/glow"]
+
+[lints]
+workspace = true
