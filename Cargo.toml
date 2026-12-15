@@ -17,6 +17,15 @@ homepage = "https://ipip-neo.spodeian.trade"
 readme = "README.md"
 description = "Scientifically robust psychometric assessment implementing Taxonomic Graph Analysis (TGA) of the IPIP-NEO in Rust & WebAssembly"
 
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+needless_range_loop = "allow"
+too_many_arguments = "allow"
+needless_borrow = "allow"
+
 [workspace.dependencies]
 proptest = "1"
 serde = "1"
@@ -79,6 +88,9 @@ incremental = false
 opt-level = 0
 codegen-units = 256
 # Enough for line numbers in backtraces. tools/local-ci.sh uses the same setting.
+debug = "line-tables-only"
+
+[profile.test]
 debug = "line-tables-only"
 
 [profile.dev.build-override]

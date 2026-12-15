@@ -23,3 +23,6 @@ harness = false
 [features]
 default = ["std"]
 std = ["serde/std", "serde_json/std"]
+
+[lints]
+workspace = true
