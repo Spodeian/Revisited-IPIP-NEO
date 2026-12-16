@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 
 ## [Unreleased]
 
+### Added
+
+- The web app can be read and used with a screen reader: its controls are mirrored into the page, which now has a main landmark and a heading.
+
 ### Changed
 
 - egui 0.38. On desktop the saved window size and position are forgotten once, the first time

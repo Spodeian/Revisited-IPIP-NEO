@@ -166,6 +166,9 @@ impl PersonalityApp {
 
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         info!("Initializing Revisited IPIP-NEO Personality Assessment...");
+        // Mirrors the canvas into the DOM for screen readers (and the browser tests).
+        #[cfg(all(feature = "accesskit", target_arch = "wasm32"))]
+        spodeian_ui::web::install_accesskit(&cc.egui_ctx, "egui_canvas");
 
         let mut state = load_state_multi_tier(cc.storage).unwrap_or_else(|| {
             warn!("No existing saved assessment found, initializing fresh.");

@@ -43,7 +43,7 @@ android-activity = { workspace = true }
 
 [features]
 default = ["accesskit", "persistence", "wgpu"]
-accesskit = ["eframe/accesskit"]
+accesskit = ["eframe/accesskit", "spodeian-ui/accesskit"]
 persistence = ["eframe/persistence"]
 wgpu = ["eframe/wgpu"]
 glow = ["eframe/glow"]
