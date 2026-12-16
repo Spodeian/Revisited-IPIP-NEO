@@ -1079,6 +1079,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "egui-focus-recovery"
+version = "0.38.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9ee011fbe3f9cb51c3ff23ee7c8d307656e1dbac68401aacb86ee91fc8a367c9"
+dependencies = [
+ "egui",
+]
+
+[[package]]
+name = "egui-web-accesskit"
+version = "0.38.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a463ff194b73c3d9a8787004e1cea256174fd5030ec56e13df44320b538c14d2"
+dependencies = [
+ "accesskit_consumer",
+ "egui",
+ "js-sys",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "egui-wgpu"
 version = "0.38.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3511,12 +3533,16 @@ version = "1.4.0"
 source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.4.0#0d9da74cfa8633b57637e0492c2bf8a747b2e126"
 dependencies = [
  "egui",
+ "egui-focus-recovery",
+ "egui-web-accesskit",
  "serde",
  "serde_json",
  "spodeian-persist",
  "spodeian-telemetry",
  "spodeian-tokens",
  "spodeian-web-utils",
+ "wasm-bindgen",
+ "web-sys",
  "web-time",
 ]
 

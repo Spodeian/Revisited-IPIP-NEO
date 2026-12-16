@@ -47,6 +47,15 @@ html, body {
   font-family: var(--font-sans);
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 canvas {
   width: 100vw;
   height: 100vh;

@@ -51,6 +51,10 @@
     <script data-trunk rel="inline" src="index.js" defer data-integrity="none"></script>
   </head>
   <body>
-    <canvas id="egui_canvas"></canvas>
+    <!-- The landmark and heading screen readers look for; egui draws everything visible. -->
+    <main>
+      <h1 class="sr-only">Revisited IPIP-NEO personality assessment</h1>
+      <canvas id="egui_canvas"></canvas>
+    </main>
   </body>
 </html>
