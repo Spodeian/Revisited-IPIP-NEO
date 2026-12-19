@@ -122,8 +122,20 @@ commit work >/dev/null
 expect 1 "unpushed work is not released" release
 git push -q origin dev
 expect 1 "a gap stops a release" release
+cp "$here/tools/coverage.sh" tools/ # checks repo.toml once there is one
+gap_listed() { # check, review date
+  printf '[[gap]]\ncheck = "%s"\nreason = "none here"\nreview = "%s"\n' "$1" "$2" >tools/repo.toml
+  commit "listed $1 $2" >/dev/null && git push -q origin dev
+}
+gap_listed other 2999-01-01
+expect 1 "another check's listing does not cover it" release
+gap_listed browser 2000-01-01
+expect 1 "a gap past its review date stops a release" release
+gap_listed browser soon
+expect 1 "a gap without a readable review date stops a release" release
 if merged; then echo "FAILED: merged despite a refusal"; exit 1; fi
-expect 0 "unless the user accepts it" release --accept-gaps
+gap_listed browser 2999-01-01
+expect 0 "a gap listed in date does not" release
 expect 0 "the checked commit is the one merged" merged
 echo 'step "no" false' >tools/ci-steps.sh
 commit red >/dev/null && git push -q origin dev
