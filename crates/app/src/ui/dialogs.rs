@@ -678,6 +678,8 @@ impl PersonalityApp {
                 ui.label("Restore your assessment progress from a previously exported backup file (.bson, .json, .csv):");
                 ui.add_space(8.0);
 
+                // Phones have no file chooser here; pasting below still works.
+                #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 ui.group(|ui| {
                     ui.vertical_centered(|ui| {
                         ui.add_space(4.0);

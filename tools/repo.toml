@@ -9,3 +9,8 @@ critical = ["crates/shared/"] # psychometric scoring, TGA, saved state and migra
 standard = []
 surface = ["crates/app/", "crates/desktop/", "crates/web/"]
 experiment = []
+
+[[gap]]
+check = "android check"
+reason = "ANDROID_NDK_HOME not installed on this machine"
+review = "2027-01-15"

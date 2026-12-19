@@ -31,3 +31,11 @@ if command -v trunk >/dev/null; then
 else
   slow missing "web build" trunk
 fi
+if [ -z "${ANDROID_NDK_HOME:-}" ]; then
+  slow gap "android check" "set ANDROID_NDK_HOME"
+elif command -v cargo-ndk >/dev/null; then
+  slow step "android check" cargo ndk -t arm64-v8a check -p app
+else
+  slow missing "android check" cargo-ndk
+fi
+if [ "$(uname)" = Darwin ]; then step "ios check" cargo check -p app --target aarch64-apple-ios-sim; else skip "ios check" "needs macOS"; fi
