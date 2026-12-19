@@ -19,6 +19,12 @@ export CARGO_PROFILE_DEV_DEBUG=line-tables-only CARGO_PROFILE_TEST_DEBUG=line-ta
 # sccache saved no time here when measured (its cached builds took as long), and it breaks the C
 # builds of crates such as mimalloc on Windows.
 export RUSTC_WRAPPER=""
+# Without a wrapper, incremental builds are what make rebuilding one changed crate quick; a
+# global cargo config may have turned them off for sccache's sake.
+export CARGO_INCREMENTAL=1 CARGO_PROFILE_DEV_INCREMENTAL=true CARGO_PROFILE_TEST_INCREMENTAL=true
+# rust-lld links much faster than link.exe. It comes with the toolchain, but not on PATH.
+_lld="$(rustc --print sysroot 2>/dev/null)/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe"
+[ ! -f "$_lld" ] || export CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER="$_lld"
 _quick=0 _with= _slow=
 _with_names=()
 while [ $# -gt 0 ]; do
@@ -111,7 +117,8 @@ _share_cores() {
 #                           advisories, comparison with main), so a past pass is not reused
 #   slow step|fresh ...     left out of a --quick run
 #   skip name reason        cannot run on this operating system
-#   gap name reason         could run here but is not set up; tools/release.sh refuses it
+#   gap name reason         could run here but is not set up; tools/release.sh refuses it unless
+#                           tools/repo.toml lists it
 #   missing name tool       a required tool is not installed: that is a failure
 _run() { # reusable? name command...
   local reuse=$1 name=$2 log key start=$SECONDS
@@ -169,16 +176,20 @@ _base=$(git merge-base HEAD origin/dev 2>/dev/null || git merge-base HEAD origin
 PKGS=(--workspace) _narrowed=0
 in_scope() { [ $_narrowed = 0 ] || [[ " ${PKGS[*]} " == *" -p $1 "* ]]; }
 _narrow() {
-  local file dir name names= found
+  local file dir name names= found seen=$'\n'
   [ $_quick = 1 ] && [ -n "$_base" ] || return 0
   while IFS= read -r file; do
     case $file in
       "" | CHANGELOG.md | docs/* | .github/*) continue ;; # text: no code to run
+      fixtures/*/*) continue ;; # a fixture site is outside the workspace, built by its own slow step
       tools/* | .cargo/* | vendor/* | fixtures/* | Cargo.toml | Cargo.lock | rust-toolchain*) return 0 ;;
     esac
     dir=$(dirname "$file")
     while [ "$dir" != . ] && ! grep -q '^\[package\]' "$dir/Cargo.toml" 2>/dev/null; do dir=$(dirname "$dir"); done
     [ "$dir" != . ] || return 0
+    # cargo tree takes seconds, so ask once per crate, not once per file.
+    [[ $seen != *$'\n'"$dir"$'\n'* ]] || continue
+    seen+="$dir"$'\n'
     name=$(sed -nE '/^name[[:space:]]*=/{s/.*"(.*)".*/\1/p;q}' "$dir/Cargo.toml")
     [ -n "$name" ] || return 0
     # Members are the lines that carry a path; a crate cargo does not know means everything.
@@ -201,19 +212,25 @@ run_tests() {
   [ $_narrowed = 0 ] || set -- "$@" --no-tests=pass
   if [ ! -f tools/repo.toml ]; then
     cargo nextest run "${PKGS[@]}" "$@"
+  elif [ $_quick = 1 ] && [ -n "$_base" ] && [ "$(bash tools/coverage.sh judged "$_base")" = no ]; then
+    # Measuring rebuilds everything, and no changed line has a figure to meet.
+    cargo nextest run "${PKGS[@]}" "$@"
   elif command -v cargo-llvm-cov >/dev/null; then
     local lcov="$LOG/lcov.info"
     cargo llvm-cov nextest "${PKGS[@]}" --lcov --output-path "$lcov" "$@" || return 1
-    [ -z "$_base" ] || bash tools/coverage.sh gate "$lcov" "$_base"
+    [ -z "$_base" ] || bash tools/coverage.sh gate "$lcov" "$_base" || return 1
+    # Only a full run measures the whole repo, so only it can judge the total.
+    [ $_quick = 1 ] || bash tools/coverage.sh total "$lcov"
   else
     echo "install cargo-llvm-cov to measure coverage"
     return 1
   fi
 }
 
-# What a step's result depends on: the files, apart from text, and Cargo.lock by itself for a
-# repo that does not commit it, and the crates covered, so a narrowed pass never counts for all.
-_inputs=$(git ls-tree -r HEAD | grep -vE $'\t(CHANGELOG\\.md$|docs/|\\.github/)' | git hash-object --stdin
+# What a step's result depends on: the files, apart from the changelog, and Cargo.lock by itself
+# for a repo that does not commit it, and the crates covered, so a narrowed pass never counts for
+# all. docs/ and .github/ count, because a step may read them (a repo's file size check does).
+_inputs=$(git ls-tree -r HEAD | grep -vE $'\tCHANGELOG\\.md$' | git hash-object --stdin
   rustc -vV 2>/dev/null
   [ ! -f Cargo.lock ] || git hash-object Cargo.lock
   echo "${PKGS[*]}")

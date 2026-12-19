@@ -3454,7 +3454,7 @@ dependencies = [
 [[package]]
 name = "spodeian-cache"
 version = "1.4.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.4.0#0d9da74cfa8633b57637e0492c2bf8a747b2e126"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v5.0.0#83432b978960d6890f260db31adf29852c843431"
 dependencies = [
  "base64 0.22.1",
  "js-sys",
@@ -3470,8 +3470,8 @@ dependencies = [
 
 [[package]]
 name = "spodeian-export"
-version = "2.1.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.4.0#0d9da74cfa8633b57637e0492c2bf8a747b2e126"
+version = "2.1.1"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v5.0.0#83432b978960d6890f260db31adf29852c843431"
 dependencies = [
  "base64 0.22.1",
  "bson",
@@ -3484,8 +3484,8 @@ dependencies = [
 
 [[package]]
 name = "spodeian-persist"
-version = "0.2.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.4.0#0d9da74cfa8633b57637e0492c2bf8a747b2e126"
+version = "0.2.1"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v5.0.0#83432b978960d6890f260db31adf29852c843431"
 dependencies = [
  "crc32fast",
  "js-sys",
@@ -3505,7 +3505,7 @@ dependencies = [
 [[package]]
 name = "spodeian-telemetry"
 version = "1.2.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.4.0#0d9da74cfa8633b57637e0492c2bf8a747b2e126"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v5.0.0#83432b978960d6890f260db31adf29852c843431"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
@@ -3520,17 +3520,17 @@ dependencies = [
 
 [[package]]
 name = "spodeian-tokens"
-version = "1.1.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.4.0#0d9da74cfa8633b57637e0492c2bf8a747b2e126"
+version = "1.2.0"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v5.0.0#83432b978960d6890f260db31adf29852c843431"
 dependencies = [
+ "libm",
  "serde",
- "serde_json",
 ]
 
 [[package]]
 name = "spodeian-ui"
 version = "1.4.0"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.4.0#0d9da74cfa8633b57637e0492c2bf8a747b2e126"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v5.0.0#83432b978960d6890f260db31adf29852c843431"
 dependencies = [
  "egui",
  "egui-focus-recovery",
@@ -3549,7 +3549,7 @@ dependencies = [
 [[package]]
 name = "spodeian-web-utils"
 version = "1.3.1"
-source = "git+https://github.com/Spodeian/spodeian-core?tag=v4.4.0#0d9da74cfa8633b57637e0492c2bf8a747b2e126"
+source = "git+https://github.com/Spodeian/spodeian-core?tag=v5.0.0#83432b978960d6890f260db31adf29852c843431"
 dependencies = [
  "base64 0.22.1",
  "js-sys",

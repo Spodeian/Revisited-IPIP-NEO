@@ -3,8 +3,8 @@
 28e3dcbc403ad4a74d292318a34d3e3cd971d3d6 .github/pull_request_template.md
 bcd6e481fd752e261573870b52faaf90d7f7281f AGENTS.md
 43c994c2d3617f947bcb5adf1933e21dabe46bb5 CLAUDE.md
-5f7e9c8470bc1626afa954419e97c234d0c33ca3 tools/coverage.sh
-ddf1a42782ac03856287efe3121f6aead120ffe2 tools/local-ci.sh
+61a175936f64373cd3be7c3f510e4b23091794f0 tools/coverage.sh
+761470df06ac046e960e2e7c8946a26e7f00ac58 tools/local-ci.sh
 975a5677953503d5252cee6d8d3356cc64623616 tools/merge.sh
-c262439c9849c0459dc6d45caa80e35e70e27c14 tools/release.sh
-092583ad5f9abab930bf260243c6c7d22fd1c5ff tools/test-pre-push.sh
+195f7782dd85481cd3f8613f8e97256a87d8093f tools/release.sh
+0be6af458899f0569a61b63595eb2fb987682788 tools/test-pre-push.sh
