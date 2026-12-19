@@ -7,6 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 
 ### Added
 
+- iOS entry point and build script.
+- Answers are saved on Android and iOS (not yet tried on a device). The Android app used to keep nothing.
 - The web app can be read and used with a screen reader: its controls are mirrored into the page, which now has a main landmark and a heading.
 
 ### Changed
