@@ -1,8 +1,16 @@
+use std::sync::OnceLock;
+
 use proptest::prelude::*;
 use shared::export::{pack_3bit_stream, unpack_3bit_stream};
 use shared::{
     QuestionnaireState, Response, decode_responses_from_url_code, encode_responses_to_url_code,
 };
+
+fn base_state() -> QuestionnaireState {
+    static BASE: OnceLock<QuestionnaireState> = OnceLock::new();
+    BASE.get_or_init(QuestionnaireState::from_embedded_data)
+        .clone()
+}
 
 fn random_response_strategy() -> impl Strategy<Value = Option<Response>> {
     prop_oneof![
@@ -25,7 +33,7 @@ proptest! {
 
     #[test]
     fn test_url_code_lossless_roundtrip(responses in prop::collection::vec(random_response_strategy(), 221)) {
-        let mut state = QuestionnaireState::from_embedded_data();
+        let mut state = base_state();
         let mut has_answered = false;
 
         for (i, &resp) in responses.iter().enumerate() {
@@ -41,7 +49,7 @@ proptest! {
         let encoded = encode_responses_to_url_code(&state);
         prop_assert!(encoded.len() <= 120, "Encoded string length {} exceeded expected bounds", encoded.len());
 
-        let mut restored = QuestionnaireState::from_embedded_data();
+        let mut restored = base_state();
         let decode_res = decode_responses_from_url_code(&mut restored, &encoded);
 
         if has_answered {
@@ -66,7 +74,7 @@ proptest! {
 
     #[test]
     fn test_undo_stack_invariants(steps in prop::collection::vec((0usize..221, random_response_strategy()), 1..30)) {
-        let mut state = QuestionnaireState::from_embedded_data();
+        let mut state = base_state();
         let initial_state = state.clone();
 
         for &(idx, resp) in &steps {
@@ -94,7 +102,7 @@ proptest! {
     ) {
         use std::collections::HashSet;
 
-        let mut state = QuestionnaireState::from_embedded_data();
+        let mut state = base_state();
         if use_rapid {
             state.set_administration_mode(shared::AdministrationMode::Rapid112);
         }
