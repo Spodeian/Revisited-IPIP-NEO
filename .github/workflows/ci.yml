@@ -207,7 +207,7 @@ jobs:
       - name: Measure Code Coverage (Discovery & Diagnostic)
         id: coverage
         run: |
-          cargo llvm-cov nextest --workspace --exclude desktop --lcov --output-path lcov.info
+          cargo llvm-cov nextest --profile ci --workspace --exclude desktop --lcov --output-path lcov.info
           cargo llvm-cov report --html --output-dir target/llvm-cov/html
           echo "### 📊 Test Coverage Summary" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
