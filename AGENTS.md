@@ -14,6 +14,10 @@ bash tools/local-ci.sh                   # everything; what `main` requires
 
 `tools/release.sh` takes `dev` to `main`. Only the owner runs it.
 
+Commit before you check. Committed work is checked in `_worktrees/<repo>--local-ci`, which stays built,
+so it is much faster than a first build in a new worktree, and you can keep editing meanwhile.
+Don't work in that folder: the script discards any change made there.
+
 ## Rules
 
 - **Branch** off `dev` (off `main` where there is no `dev`), in your own worktree. Pull requests go
@@ -40,5 +44,7 @@ bash tools/local-ci.sh                   # everything; what `main` requires
   don't rewrite; a later change needs the reviewer to look again.
 - **Never** write secrets or personal data into the repo, delete a branch you have not proved
   merged, or commit someone else's uncommitted work.
+- **Context:** every command an agent sends re-reads its whole conversation. Send commands that don't
+  need each other's output together, and start unrelated work in a new session.
 
 More: the comments at the top of each script in `tools/`.
