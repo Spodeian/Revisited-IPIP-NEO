@@ -11,3 +11,6 @@ rustflags = [
     # 3. Universal Target CPU
     "-C", "target-cpu=generic",
 ]
+
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld.exe"
