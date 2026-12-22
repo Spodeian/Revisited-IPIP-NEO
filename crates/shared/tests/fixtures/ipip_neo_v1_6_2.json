@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "timestamp": 1764806400.0,
+  "payload": {
+    "config": {
+      "theme": "HighContrastDark",
+      "dyslexia_friendly": true
+    },
+    "questionnaire": {
+      "questions": [
+        {
+          "id": 1,
+          "label": "q_1",
+          "text": "Take charge of situations.",
+          "facet": { "category": "Dominance", "weight": 0.72 },
+          "trait": { "category": "Sociability", "weight": 0.58 },
+          "meta_trait": { "category": "Plasticity", "weight": 0.45 },
+          "response": "Agree"
+        },
+        {
+          "id": 2,
+          "label": "q_2",
+          "text": "Worry about things.",
+          "facet": { "category": "Anxiety", "weight": 0.81 },
+          "trait": { "category": "Neuroticism", "weight": 0.69 },
+          "meta_trait": { "category": "Stability", "weight": -0.52 },
+          "response": "Disagree"
+        },
+        {
+          "id": 3,
+          "label": "q_3",
+          "text": "Love to think up new ways of doing things.",
+          "facet": { "category": "Intellect", "weight": 0.76 },
+          "trait": { "category": "OpennessToExperience", "weight": 0.64 },
+          "meta_trait": { "category": "Plasticity", "weight": 0.51 },
+          "response": "StronglyAgree"
+        },
+        {
+          "id": 4,
+          "label": "q_4",
+          "text": "Make plans and stick to them.",
+          "facet": { "category": "Cautiousness", "weight": 0.74 },
+          "trait": { "category": "Conscientiousness", "weight": 0.61 },
+          "meta_trait": { "category": "Disinhibition", "weight": -0.48 },
+          "response": null
+        },
+        {
+          "id": 5,
+          "label": "q_5",
+          "text": "Like order.",
+          "facet": { "category": "Orderliness", "weight": 0.79 },
+          "trait": { "category": "Conscientiousness", "weight": 0.66 },
+          "meta_trait": { "category": "Disinhibition", "weight": -0.44 },
+          "response": null
+        }
+      ],
+      "pending_queue": [3, 4],
+      "current_focus_idx": 3,
+      "show_results": false,
+      "show_detailed_stats": false
+    },
+    "profile_history": [
+      {
+        "id": "snap-1-baseline",
+        "label": "v1.6.2 baseline",
+        "timestamp_label": "2026-11-28",
+        "answered_questions": 221,
+        "total_questions": 221,
+        "admin_mode": "Full221",
+        "url_code": "TGA1-TEST"
+      }
+    ]
+  }
+}
