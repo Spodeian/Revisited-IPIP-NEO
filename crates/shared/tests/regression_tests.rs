@@ -148,3 +148,150 @@ fn test_encode_decode_url_code_roundtrip() {
     assert_eq!(new_state.questions[100].response, Some(Response::Neutral));
     assert_eq!(new_state.questions[220].response, Some(Response::Disagree));
 }
+
+#[test]
+fn scoring_parity_all_neutral_is_exact_zero() {
+    let mut state = QuestionnaireState::from_embedded_data();
+    for i in 0..state.questions.len() {
+        state.answer_question(i, Response::Neutral);
+    }
+    let norms = shared::NormSet::theoretical_tga();
+    for m in shared::MetaTrait::ALL {
+        let acc = state.meta_trait_acc[&m];
+        let s = acc.normalized_score().expect("meta score");
+        assert!(s.abs() < 1e-4, "{m:?} = {s}");
+        assert_eq!(acc.tier(), Some(shared::ScoreTier::Average));
+        let z = acc.z_score(norms.for_meta_trait(m)).expect("z");
+        let p = acc
+            .percentile_estimate(norms.for_meta_trait(m))
+            .expect("pct");
+        assert!(z.is_finite() && p > 0.0 && p < 100.0);
+    }
+    for t in shared::Trait::ALL {
+        let acc = state.trait_acc[&t];
+        let s = acc.normalized_score().expect("trait score");
+        assert!(s.abs() < 1e-4, "{t:?} = {s}");
+        assert_eq!(acc.tier(), Some(shared::ScoreTier::Average));
+    }
+    for f in shared::Facet::ALL {
+        let acc = state.facet_acc[&f];
+        let s = acc.normalized_score().expect("facet score");
+        assert!(s.abs() < 1e-4, "{f:?} = {s}");
+        assert_eq!(acc.tier(), Some(shared::ScoreTier::Average));
+    }
+}
+
+#[test]
+fn scoring_parity_extreme_mirror_symmetry() {
+    let mut agree = QuestionnaireState::from_embedded_data();
+    let mut disagree = QuestionnaireState::from_embedded_data();
+    for i in 0..agree.questions.len() {
+        agree.answer_question(i, Response::StronglyAgree);
+        disagree.answer_question(i, Response::StronglyDisagree);
+    }
+    for m in shared::MetaTrait::ALL {
+        let s5 = agree.meta_trait_acc[&m].normalized_score().unwrap();
+        let s1 = disagree.meta_trait_acc[&m].normalized_score().unwrap();
+        assert!((s5 + s1).abs() < 1e-4, "{m:?}: {s5} + {s1}");
+    }
+    for t in shared::Trait::ALL {
+        let s5 = agree.trait_acc[&t].normalized_score().unwrap();
+        let s1 = disagree.trait_acc[&t].normalized_score().unwrap();
+        assert!((s5 + s1).abs() < 1e-4, "{t:?}: {s5} + {s1}");
+    }
+    for f in shared::Facet::ALL {
+        let s5 = agree.facet_acc[&f].normalized_score().unwrap();
+        let s1 = disagree.facet_acc[&f].normalized_score().unwrap();
+        assert!((s5 + s1).abs() < 1e-4, "{f:?}: {s5} + {s1}");
+    }
+}
+
+#[test]
+fn scoring_parity_fixed_pattern_golden_and_rebuild_equivalence() {
+    let pattern = [
+        Response::StronglyDisagree,
+        Response::Disagree,
+        Response::Neutral,
+        Response::Agree,
+        Response::StronglyAgree,
+    ];
+    let mut state = QuestionnaireState::from_embedded_data();
+    for i in 0..state.questions.len() {
+        state.answer_question(i, pattern[i % 5]);
+    }
+
+    let snap_inc = state.snapshot_construct_scores();
+    state.rebuild_cache();
+    let snap_reb = state.snapshot_construct_scores();
+    assert_eq!(snap_inc, snap_reb);
+
+    // JSON round-trip preserves exact construct scores.
+    let json = export_to_json(&state);
+    let mut from_json = QuestionnaireState::from_embedded_data();
+    assert_eq!(
+        import_responses_from_json(&mut from_json, &json).unwrap(),
+        221
+    );
+    assert_eq!(from_json.snapshot_construct_scores(), snap_inc);
+
+    // URL-code round-trip preserves exact construct scores.
+    let url_code = encode_responses_to_url_code(&state);
+    let mut from_url = QuestionnaireState::from_embedded_data();
+    assert_eq!(
+        decode_responses_from_url_code(&mut from_url, &url_code).unwrap(),
+        221
+    );
+    assert_eq!(from_url.snapshot_construct_scores(), snap_inc);
+
+    // Lock deterministic non-trivial MetaTrait scores against accidental drift.
+    let expected_meta = [0.097_560_87_f32, 0.020_202_035, 0.1];
+    let meta_scores: Vec<f32> = shared::MetaTrait::ALL
+        .iter()
+        .map(|m| state.meta_trait_acc[m].normalized_score().unwrap())
+        .collect();
+    assert!(
+        meta_scores
+            .iter()
+            .all(|s| s.is_finite() && (-1.0..=1.0).contains(s))
+    );
+    for (got, expected) in meta_scores.iter().zip(expected_meta.iter()) {
+        assert!(
+            (got - expected).abs() < 1e-6,
+            "got={got}, expected={expected}"
+        );
+    }
+}
+
+#[test]
+fn scoring_parity_rapid_112_covers_all_constructs() {
+    let mut state = QuestionnaireState::from_embedded_data();
+    state.set_administration_mode(shared::AdministrationMode::Rapid112);
+    let active = state.active_question_indices();
+    assert_eq!(active.len(), 112);
+    for (k, idx) in active.into_iter().enumerate() {
+        let r = if k % 2 == 0 {
+            Response::Agree
+        } else {
+            Response::Disagree
+        };
+        state.answer_question(idx, r);
+    }
+    let snap_inc = state.snapshot_construct_scores();
+    state.rebuild_cache();
+    assert_eq!(state.snapshot_construct_scores(), snap_inc);
+
+    for m in shared::MetaTrait::ALL {
+        let s = state.meta_trait_acc[&m]
+            .normalized_score()
+            .expect("rapid meta");
+        assert!(s.is_finite());
+    }
+    for t in shared::Trait::ALL {
+        let s = state.trait_acc[&t].normalized_score().expect("rapid trait");
+        assert!(s.is_finite());
+    }
+    for f in shared::Facet::ALL {
+        let s = state.facet_acc[&f].normalized_score().expect("rapid facet");
+        assert!(s.is_finite());
+    }
+}
