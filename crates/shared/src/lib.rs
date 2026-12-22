@@ -4,9 +4,14 @@ use serde::{Deserialize, Serialize};
 
 pub mod export;
 pub mod questionnaire;
+pub mod storage;
 
 pub use export::*;
 pub use questionnaire::*;
+pub use storage::{
+    DEDICATED_STORAGE_KEY, LEGACY_APP_KEY, LEGACY_IDB_DATABASE, STORE_ID, SavedState,
+    prepare_loaded_state, store_options,
+};
 
 pub use spodeian_tokens::ThemeMode;
 
@@ -51,8 +56,11 @@ pub struct SavedProfileSnapshot {
     pub total_questions: usize,
     pub admin_mode: questionnaire::AdministrationMode,
     pub url_code: String,
+    #[serde(default)]
     pub meta_scores: Vec<SnapshotConstructScore>,
+    #[serde(default)]
     pub trait_scores: Vec<SnapshotConstructScore>,
+    #[serde(default)]
     pub facet_scores: Vec<SnapshotConstructScore>,
 }
 
