@@ -158,7 +158,21 @@ _run() { # reusable? name command...
   _take_slot
   _share_cores
   start=$SECONDS
-  if "$@" >"$log" 2>&1; then
+  local ok=0
+  "$@" >"$log" 2>&1 && ok=1
+  # Running out of memory leaves a half-written library that the next crate rejects as "not in
+  # rlib format": that says nothing about the code, so try once more with half the jobs.
+  if [ $ok = 0 ] && grep -qE 'memory allocation of [0-9]+ bytes failed|out of memory|required to be available in rlib format' "$log"; then
+    export CARGO_BUILD_JOBS=$((CARGO_BUILD_JOBS > 1 ? CARGO_BUILD_JOBS / 2 : 1))
+    export NEXTEST_TEST_THREADS=$CARGO_BUILD_JOBS
+    mv "$log" "$log.oom"
+    echo "RETRY $name (out of memory, see $log.oom; now $CARGO_BUILD_JOBS jobs)"
+    "$@" >"$log" 2>&1 && ok=1
+  fi
+  # What each step cost, across runs and worktrees: shows which one to make faster next.
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date +%FT%T)" "${_sha:0:7}" "$([ $_quick = 1 ] && echo quick || echo full)" \
+    "$((SECONDS - start))" "$([ $ok = 1 ] && echo pass || echo fail)" "$name" >>"$_records/times.tsv"
+  if [ $ok = 1 ]; then
     echo "PASS $name ($((SECONDS - start))s)"
     [ "$reuse" = 1 ] && _unchanged && : >"$_records/steps/$key"
   else
@@ -392,6 +406,22 @@ shared_unchanged() {
   return $status
 }
 [ ! -f tools/shared.sums ] || fresh "shared files" shared_unchanged
+
+# Expiring advisory/licence ignores in deny.toml carry "review by YYYY-MM-DD" (plan Z1a).
+deny_expiry_ok() {
+  local today status=0 line date
+  today=$(date +%F)
+  while IFS= read -r line; do
+    date=$(printf '%s\n' "$line" | sed -n 's/.*review by \([0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]\).*/\1/p')
+    if [ -n "$date" ] && [[ "$date" < "$today" ]]; then
+      echo "deny.toml ignore expired ($date < $today): $line"
+      status=1
+    fi
+  done < <(tr -d '\r' <deny.toml | grep -v '^[[:space:]]*#' | grep -E 'review by [0-9]{4}-[0-9]{2}-[0-9]{2}' || true)
+  return $status
+}
+[ ! -f deny.toml ] || fresh "deny ignore expiry" deny_expiry_ok
+
 [ ! -f tools/repo.toml ] || fresh "repo settings" bash tools/coverage.sh check
 
 . tools/ci-steps.sh

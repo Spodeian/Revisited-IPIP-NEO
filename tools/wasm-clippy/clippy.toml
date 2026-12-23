@@ -1,0 +1,7 @@
+# Loaded via CLIPPY_CONF_DIR on wasm32 targets only.
+# On native targets web_time re-exports std::time::{Instant, SystemTime}, so
+# placing this at the workspace root would flag web_time uses on native builds.
+disallowed-types = [
+  { path = "std::time::Instant", reason = "use web_time::Instant so wasm32 targets do not panic" },
+  { path = "std::time::SystemTime", reason = "use web_time::SystemTime so wasm32 targets do not panic" },
+]
