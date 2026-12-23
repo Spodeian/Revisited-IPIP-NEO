@@ -1,0 +1,51 @@
+# Baseline cargo-deny configuration for Spodeian repositories (plan Z1a).
+# Copy this file to the repository root as `deny.toml` and extend as needed.
+# Run: `cargo deny --all-features check`
+
+[graph]
+all-features = true
+
+[licenses]
+version = 2
+confidence-threshold = 0.8
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "MPL-2.0",
+    "CC0-1.0",
+    "PolyForm-Noncommercial-1.0.0",
+]
+# Private repositories only:
+# [licenses.private]
+# ignore = true
+#
+# Crate-specific licence exceptions (always include a short reason):
+# exceptions = [
+#     { crate = "example-crate", allow = ["OFL-1.1"] },
+# ]
+
+[advisories]
+version = 2
+yanked = "warn"
+# No blanket category ignores. Any specific advisory ignore must include
+# `review by YYYY-MM-DD` inside `reason` (checked by `tools/local-ci.sh`):
+# ignore = [
+#     { id = "RUSTSEC-YYYY-NNNN", reason = "no upstream fix; review by YYYY-MM-DD" },
+# ]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+
+[sources.allow-org]
+github = ["Spodeian"]
