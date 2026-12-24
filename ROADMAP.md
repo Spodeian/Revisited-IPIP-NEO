@@ -28,11 +28,3 @@
 
 ## Website on the site kit [COMPLETE]
 - [x] Pre-rendered Leptos pages with browser and accessibility tests.
-
----
-
-## Phase 4: Android and iOS apps (Tauri) [ACTIVE]
-- [x] A Tauri shell (`crates/native`) around the built website.
-- [x] Build scripts (`scripts/build-android.sh`, `scripts/build-ios.sh`).
-- [ ] Downloads and printing from inside the apps.
-- [ ] A drawn app icon, signing and store releases.

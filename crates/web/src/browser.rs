@@ -13,21 +13,13 @@ pub fn fragment() -> String {
     String::new()
 }
 
-/// The origin to put in shared links, such as `https://ipip-neo.spodeian.trade`.
+/// The site's own origin, such as `https://ipip-neo.spodeian.trade`.
 pub fn origin() -> String {
     #[cfg(feature = "hydrate")]
-    if let Ok(origin) = leptos::prelude::window().location().origin()
-        && is_public_origin(&origin)
-    {
+    if let Ok(origin) = leptos::prelude::window().location().origin() {
         return origin;
     }
     shared::SITE.base_url.to_string()
-}
-
-/// Whether others can open links to `origin`: not so in the phone apps.
-#[cfg(any(feature = "hydrate", test))]
-fn is_public_origin(origin: &str) -> bool {
-    origin.starts_with("http") && !origin.ends_with("//tauri.localhost")
 }
 
 /// Leaves this page for `url`, without adding to the history.
@@ -105,18 +97,4 @@ pub fn adopt_preferences(dark: bool, high_contrast: bool, dyslexia: bool) {
     }
     #[cfg(not(feature = "hydrate"))]
     let _ = (dark, high_contrast, dyslexia);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::is_public_origin;
-
-    #[test]
-    fn links_shared_from_the_phone_apps_point_at_the_website() {
-        assert!(is_public_origin("https://ipip-neo.spodeian.trade"));
-        assert!(is_public_origin("http://localhost:8787"));
-        assert!(!is_public_origin("http://tauri.localhost"));
-        assert!(!is_public_origin("tauri://localhost"));
-        assert!(!is_public_origin("null"));
-    }
 }
