@@ -3,10 +3,10 @@
 28e3dcbc403ad4a74d292318a34d3e3cd971d3d6 .github/pull_request_template.md
 afaec8d06209a3b2c31c3e3275d944752c396ad4 AGENTS.md
 43c994c2d3617f947bcb5adf1933e21dabe46bb5 CLAUDE.md
-61a175936f64373cd3be7c3f510e4b23091794f0 tools/coverage.sh
+162aca34cd073fbe10c42b2a4ff902e517f1d16a tools/coverage.sh
 071ee845af74c6d535f223336de6e018aebbc340 tools/deny-baseline.toml
-c76012ea4f47df182a5bbfc0762ce0a91bee64eb tools/local-ci.sh
-975a5677953503d5252cee6d8d3356cc64623616 tools/merge.sh
+1300cca4b001826fbb64d9a5c32c18925b1fd692 tools/local-ci.sh
+cd0cc4ef66540c1095da0fa88b9b47544f754c85 tools/merge.sh
 195f7782dd85481cd3f8613f8e97256a87d8093f tools/release.sh
 0be6af458899f0569a61b63595eb2fb987682788 tools/test-pre-push.sh
 4e39ad91fbb43d911aa134f60c8c82a4edb565d9 tools/wasm-clippy/clippy.toml

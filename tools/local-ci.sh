@@ -377,6 +377,7 @@ run_tests() {
     cargo nextest run "${PKGS[@]}" "$@"
   elif command -v cargo-llvm-cov >/dev/null; then
     local lcov="$LOG/lcov.info"
+    bash tools/coverage.sh clean "${CARGO_TARGET_DIR:-target}" || return 1
     cargo llvm-cov nextest "${PKGS[@]}" --lcov --output-path "$lcov" "$@" || return 1
     [ -z "$_base" ] || bash tools/coverage.sh gate "$lcov" "$_base" || return 1
     # Only a full run measures the whole repo, so only it can judge the total.
