@@ -1,0 +1,18 @@
+[package]
+name = "xtask"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Builds, checks, serves and deploys the Revisited IPIP-NEO site"
+publish = false
+
+[dependencies]
+shared = { workspace = true }
+web = { workspace = true, features = ["ssr"] }
+leptos = { workspace = true, features = ["ssr"] }
+spodeian-leptos-ui = { workspace = true, features = ["ssr"] }
+spodeian-site = { workspace = true, features = ["build"] }
+
+[lints]
+workspace = true

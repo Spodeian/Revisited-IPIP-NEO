@@ -5,6 +5,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 
 ## [Unreleased]
 
+### Changed
+
+- **The website is rebuilt as pre-rendered pages (Leptos on the Spodeian site kit)** with its own
+  address for the assessment, results, about and privacy pages. The download is much smaller.
+  Saved assessments, theme and dyslexia settings carry over. The desktop and mobile apps are
+  unchanged.
+- A shared link now opens read-only and leaves your own answers alone.
+- The website is no longer published to GitHub Pages.
+
+### Removed
+
+- From the website only: live results beside the questions on wide screens, mouse-scroll and
+  up/down arrow navigation, the time-remaining estimate, the command palette (Ctrl+K), hover
+  details on the statement and answer buttons, the storage warning banners and diagnostics
+  window, the "Saved", "Undone" and "Redone" indicators, hiding the header, the Escape shortcut
+  from results, the export text preview and the install button.
+
 ### Added
 
 - iOS entry point and build script.
