@@ -56,7 +56,7 @@ const PAGES: &[PageDef] = &[
 ];
 
 /// The Revisited IPIP-NEO site.
-pub static SITE: SiteManifest = SiteManifest {
+pub const SITE: SiteManifest = SiteManifest {
     // The same id as the store, so that preference and cache names match the app.
     id: crate::STORE_ID,
     brand: Brand {

@@ -1,6 +1,7 @@
 //! What only the browser can do. On the server each of these does nothing.
 
 /// The address bar's fragment, including `#`.
+#[cfg_attr(not(target_arch = "wasm32"), allow(clippy::missing_const_for_fn))]
 pub fn fragment() -> String {
     #[cfg(feature = "hydrate")]
     {
@@ -23,6 +24,7 @@ pub fn origin() -> String {
 }
 
 /// Leaves this page for `url`, without adding to the history.
+#[cfg_attr(not(target_arch = "wasm32"), allow(clippy::missing_const_for_fn))]
 pub fn replace_location(url: &str) {
     #[cfg(feature = "hydrate")]
     let _ = leptos::prelude::window().location().replace(url);
@@ -70,6 +72,7 @@ pub fn read_chosen_file(event: &leptos::ev::Event, done: impl FnOnce(String, Vec
 }
 
 /// Carries preferences saved by the egui build into the kit's, unless the kit has its own.
+#[cfg_attr(not(target_arch = "wasm32"), allow(clippy::missing_const_for_fn))]
 pub fn adopt_preferences(dark: bool, high_contrast: bool, dyslexia: bool) {
     #[cfg(feature = "hydrate")]
     {

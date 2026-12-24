@@ -144,6 +144,7 @@ impl Session {
     }
 
     /// Clears the answers, and the copies an upgrade kept in case of a rollback.
+    #[cfg_attr(not(target_arch = "wasm32"), allow(clippy::missing_const_for_fn))]
     pub fn reset(self) {
         #[cfg(feature = "hydrate")]
         wasm_bindgen_futures::spawn_local(async move {

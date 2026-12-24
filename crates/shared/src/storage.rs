@@ -27,6 +27,7 @@ impl StoreState for SavedState {
 }
 
 /// Canonical [`OpenOptions`] declaring the primary store ID and all v1.6.x legacy locations.
+#[must_use]
 pub fn store_options() -> OpenOptions {
     OpenOptions::new(STORE_ID)
         // `with_legacy_keys` replaces the list, so it comes before the legacy database.
@@ -35,6 +36,7 @@ pub fn store_options() -> OpenOptions {
 }
 
 /// Rebuilds cached score accumulators and reveals results when all active items are answered.
+#[must_use]
 pub fn prepare_loaded_state(mut state: AppState) -> AppState {
     if state.questionnaire.unanswered_count() == 0 && !state.questionnaire.questions.is_empty() {
         state.questionnaire.show_results = true;
