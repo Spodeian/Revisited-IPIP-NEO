@@ -1,7 +1,9 @@
+use std::collections::BTreeMap;
+
 use shared::{
-    AppState, QuestionnaireState, Response, decode_responses_from_url_code,
-    encode_responses_to_url_code, export_to_csv, export_to_json, export_to_printable_html,
-    import_responses_from_csv, import_responses_from_json,
+    AdministrationMode, AppState, FullAssessmentReport, QuestionnaireState, Response,
+    decode_responses_from_url_code, encode_responses_to_url_code, export_to_csv, export_to_json,
+    export_to_printable_html, import_responses_from_csv, import_responses_from_json,
 };
 
 #[test]
@@ -293,5 +295,84 @@ fn scoring_parity_rapid_112_covers_all_constructs() {
     for f in shared::Facet::ALL {
         let s = state.facet_acc[&f].normalized_score().expect("rapid facet");
         assert!(s.is_finite());
+    }
+}
+
+/// Scores by answer set, then by construct.
+type Scores = BTreeMap<String, BTreeMap<String, Option<f32>>>;
+
+/// The choice (0 to 4) an answer set gives an item, or `None` to leave it unanswered.
+type Pick = fn(usize) -> Option<usize>;
+
+/// Fixed answer sets, scored: the reference the Leptos rewrite must reproduce (plan I1a).
+fn parity_scores() -> Scores {
+    const ALL: [Response; 5] = [
+        Response::StronglyDisagree,
+        Response::Disagree,
+        Response::Neutral,
+        Response::Agree,
+        Response::StronglyAgree,
+    ];
+    let sets: [(&str, AdministrationMode, Pick); 5] = [
+        ("all-agree", AdministrationMode::Full221, |_| Some(3)),
+        ("cycle", AdministrationMode::Full221, |i| Some(i % 5)),
+        ("scattered", AdministrationMode::Full221, |i| {
+            Some((i * 7 + i / 11) % 5)
+        }),
+        ("partial", AdministrationMode::Full221, |i| {
+            (i % 3 == 0).then_some(i % 4)
+        }),
+        ("rapid", AdministrationMode::Rapid112, |i| {
+            Some((i * 3 + 1) % 5)
+        }),
+    ];
+    sets.into_iter()
+        .map(|(name, mode, pick)| {
+            let mut state = QuestionnaireState::from_embedded_data();
+            state.set_administration_mode(mode);
+            for i in state.active_question_indices() {
+                if let Some(choice) = pick(i) {
+                    state.answer_question(i, ALL[choice]);
+                }
+            }
+            let report = FullAssessmentReport::from_state(&state);
+            let scores = [report.meta_traits, report.traits, report.facets]
+                .into_iter()
+                .flatten()
+                .map(|c| (format!("{}: {}", c.level, c.name), c.normalized_score))
+                .collect();
+            (name.to_string(), scores)
+        })
+        .collect()
+}
+
+#[test]
+fn every_construct_score_matches_the_recorded_engine() {
+    let actual = parity_scores();
+    // After an intended scoring change: UPDATE_PARITY=1 cargo test -p shared
+    if std::env::var_os("UPDATE_PARITY").is_some() {
+        std::fs::write(
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/score_parity.json"
+            ),
+            serde_json::to_string_pretty(&actual).unwrap() + "\n",
+        )
+        .unwrap();
+        return;
+    }
+    let expected: Scores =
+        serde_json::from_str(include_str!("fixtures/score_parity.json")).unwrap();
+    assert_eq!(actual.len(), expected.len());
+    for (set, scores) in &expected {
+        assert_eq!(actual[set].len(), scores.len(), "{set}");
+        for (construct, want) in scores {
+            let got = actual[set][construct];
+            let close = match (got, want) {
+                (Some(got), Some(want)) => (got - want).abs() < 1e-5,
+                (got, want) => got.is_none() && want.is_none(),
+            };
+            assert!(close, "{set} / {construct}: {got:?}, recorded {want:?}");
+        }
     }
 }
