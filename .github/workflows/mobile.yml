@@ -4,7 +4,7 @@ name: Mobile Apps
 on:
   pull_request:
     branches: [main, dev]
-    paths: [".github/workflows/mobile.yml", "crates/native/**", "Cargo.lock"]
+    paths: [".github/workflows/mobile.yml", "crates/**", "Cargo.lock"]
   workflow_dispatch:
 
 permissions:
@@ -57,6 +57,8 @@ jobs:
           curl -sSfL "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v$TAURI_CLI/cargo-tauri-x86_64-unknown-linux-gnu.tgz" | tar -xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
           echo "NDK_HOME=$ANDROID_HOME/ndk/$(ls "$ANDROID_HOME/ndk" | sort -V | tail -n 1)" >> "$GITHUB_ENV"
+      - name: Lint the phone-only code
+        run: cargo clippy -p native --all-targets --target aarch64-linux-android -- -D warnings
       - name: Build a debug APK
         run: bash scripts/build-android.sh --debug --apk --target aarch64 --config "$TAURI_CONFIG_OVERRIDE"
       - uses: actions/upload-artifact@v7
@@ -85,5 +87,7 @@ jobs:
           curl -sSfLo tauri.zip "https://github.com/tauri-apps/tauri/releases/download/tauri-cli-v$TAURI_CLI/cargo-tauri-aarch64-apple-darwin.zip"
           unzip -q tauri.zip cargo-tauri -d "$RUNNER_TEMP" && rm tauri.zip
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Lint the phone-only code
+        run: cargo clippy -p native --all-targets --target aarch64-apple-ios-sim -- -D warnings
       - name: Build for the simulator
         run: bash scripts/build-ios.sh --debug --target aarch64-sim --config "$TAURI_CONFIG_OVERRIDE"

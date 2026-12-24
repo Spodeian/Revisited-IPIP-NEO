@@ -15,39 +15,43 @@ pub fn stays_in_app(scheme: &str, host: Option<&str>) -> bool {
     !matches!(scheme, "http" | "https" | "mailto") || host == Some("tauri.localhost")
 }
 
-/// Starts the app and does not return until it closes.
-///
-/// **Stability: Experimental**
-///
-/// **Contexts: native**
+// A private module, because Tauri's macro adds an exported function without documentation
+// beside `run`, which the crate's `missing_docs` would refuse on iOS.
 #[cfg(any(target_os = "android", target_os = "ios"))]
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
-    use tauri_plugin_opener::OpenerExt;
+mod entry {
+    #![allow(missing_docs)]
 
-    spodeian_telemetry::init_default();
+    use super::stays_in_app;
 
-    let external_links = tauri::plugin::Builder::<tauri::Wry>::new("external-links")
-        .on_navigation(|webview, url| {
-            let stays = stays_in_app(url.scheme(), url.host_str());
-            if !stays && let Err(e) = webview.opener().open_url(url.as_str(), None::<&str>) {
-                tracing::warn!("Could not open a link in the browser: {e}");
-            }
-            stays
-        })
-        .build();
+    /// Starts the app and does not return until it closes.
+    #[cfg_attr(mobile, tauri::mobile_entry_point)]
+    pub fn run() {
+        use tauri_plugin_opener::OpenerExt;
 
-    if let Err(e) = tauri::Builder::default()
-        // Links are handled above, so the pages get no script and no permission for it.
-        .plugin(
-            tauri_plugin_opener::Builder::new()
-                .open_js_links_on_click(false)
-                .build(),
-        )
-        .plugin(external_links)
-        .run(tauri::generate_context!())
-    {
-        tracing::error!("The app stopped: {e}");
+        spodeian_telemetry::init_default();
+
+        let external_links = tauri::plugin::Builder::<tauri::Wry>::new("external-links")
+            .on_navigation(|webview, url| {
+                let stays = stays_in_app(url.scheme(), url.host_str());
+                if !stays && let Err(e) = webview.opener().open_url(url.as_str(), None::<&str>) {
+                    tracing::warn!("Could not open a link in the browser: {e}");
+                }
+                stays
+            })
+            .build();
+
+        if let Err(e) = tauri::Builder::default()
+            // Links are handled above, so the pages get no script and no permission for it.
+            .plugin(
+                tauri_plugin_opener::Builder::new()
+                    .open_js_links_on_click(false)
+                    .build(),
+            )
+            .plugin(external_links)
+            .run(tauri::generate_context!())
+        {
+            tracing::error!("The app stopped: {e}");
+        }
     }
 }
 
