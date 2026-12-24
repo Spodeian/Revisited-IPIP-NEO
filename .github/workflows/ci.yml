@@ -178,7 +178,7 @@ jobs:
       - name: Check Formatting
         run: cargo fmt --all -- --check
       - name: Clippy Linter
-        run: cargo clippy --workspace --exclude desktop --all-targets --all-features -- -D warnings
+        run: cargo clippy --workspace --exclude desktop --all-targets -- -D warnings
 
   test-native:
     name: Native Tests & Coverage
@@ -238,7 +238,7 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check -p web --target wasm32-unknown-unknown
+      - run: cargo check -p web --target wasm32-unknown-unknown --features hydrate
 
   mobile-build-check:
     name: Mobile Build Check (Android & iOS)

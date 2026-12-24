@@ -1,35 +1,57 @@
-//! Web entrypoint and runner for Revisited IPIP-NEO.
+//! The site's views: the same on the server and in the browser.
 
-#[cfg(target_arch = "wasm32")]
-use app::PersonalityApp;
-#[cfg(target_arch = "wasm32")]
-use wasm_bindgen::{JsCast, prelude::*};
+// Hydrating the nested view types overflows the default.
+#![recursion_limit = "256"]
 
-#[cfg(target_arch = "wasm32")]
-#[wasm_bindgen(start)]
-pub fn main() {
-    // Universal telemetry & logging initialization
-    spodeian_telemetry::init_default();
+#[cfg(all(feature = "ssr", feature = "hydrate"))]
+compile_error!("`ssr` and `hydrate` are different builds; enable one");
 
-    // Spawn the async eframe WebRunner natively
-    wasm_bindgen_futures::spawn_local(async {
-        let document = web_sys::window()
-            .and_then(|win| win.document())
-            .expect("Failed to get document");
-        let canvas = document
-            .get_element_by_id("egui_canvas")
-            .expect("Canvas element 'egui_canvas' not found")
-            .dyn_into::<web_sys::HtmlCanvasElement>()
-            .expect("Failed to cast element to HtmlCanvasElement");
+mod browser;
+mod pages;
+mod session;
 
-        let web_options = eframe::WebOptions::default();
-        let runner = eframe::WebRunner::new();
-        let _ = runner
-            .start(
-                canvas,
-                web_options,
-                Box::new(|cc| Ok(Box::new(PersonalityApp::new(cc)))),
-            )
-            .await;
-    });
+use leptos::prelude::*;
+use shared::SITE;
+use spodeian_leptos_ui::site::{PageMeta, SiteShell};
+
+/// The page at `path`; a trailing slash is ignored.
+#[component]
+pub fn App(path: String) -> impl IntoView {
+    let trimmed = path.trim_end_matches('/');
+    let path = if trimmed.is_empty() { "/" } else { trimmed };
+    let page = SITE
+        .pages
+        .iter()
+        .find(|p| p.path == path)
+        .or_else(|| SITE.page("404"));
+    page.map(|page| {
+        let body = match page.id {
+            "home" => pages::home::Home().into_any(),
+            "assessment" => pages::assessment::Assessment().into_any(),
+            "results" => pages::results::Results().into_any(),
+            "about" => pages::about::About().into_any(),
+            "privacy" => pages::about::Privacy().into_any(),
+            _ => pages::home::NotFound().into_any(),
+        };
+        view! {
+            <SiteShell site=&SITE current=page.path.to_string()>
+                <PageMeta site=&SITE page=page />
+                <h1>{page.title}</h1>
+                <p>{page.description}</p>
+                {body}
+            </SiteShell>
+        }
+    })
+}
+
+/// Called by the loader in each page's head.
+#[cfg(feature = "hydrate")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn hydrate() {
+    console_error_panic_hook::set_once();
+    let path = leptos::prelude::window()
+        .location()
+        .pathname()
+        .unwrap_or_default();
+    leptos::mount::hydrate_body(move || view! { <App path=path.clone() /> });
 }

@@ -5,6 +5,7 @@ members = [
     "crates/shared",
     "crates/desktop",
     "crates/web",
+    "crates/xtask",
 ]
 
 # Shared metadata for all workspace packages
@@ -60,9 +61,27 @@ spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = 
 spodeian-export = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^3.0.0" }
 spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^0.3.0" }
 spodeian-web-utils = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^2.0.0" }
+spodeian-site = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "0.4.0" }
+spodeian-leptos-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0" }
+leptos = "0.8"
+web = { path = "crates/web" }
 spodeian-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^2.0.0" }
 criterion = "0.5"
 
+
+[workspace.metadata.spodeian]
+client = "hydrate"
+pwa = true
+
+[[workspace.metadata.leptos]]
+name = "web"
+output-name = "web"
+bin-package = "xtask"
+lib-package = "web"
+lib-features = ["hydrate"]
+lib-default-features = false
+site-root = "target/site"
+site-pkg-dir = "pkg"
 
 [profile.release]
 opt-level = 3

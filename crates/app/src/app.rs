@@ -4,8 +4,7 @@ use std::sync::{Arc, Mutex};
 use eframe::egui;
 use shared::{
     AdministrationMode, AppState, ThemeMode, export_to_compressed_bson, export_to_csv,
-    export_to_json, export_to_printable_html, export_to_svg, import_responses_from_bson,
-    import_responses_from_csv, import_responses_from_json,
+    export_to_json, export_to_printable_html, export_to_svg,
 };
 use spodeian_ui::{CommandEntry, CommandPaletteWidget};
 use tracing::{info, warn};
@@ -186,38 +185,14 @@ impl PersonalityApp {
         let mut is_viewing_shared_link = false;
         #[cfg(target_arch = "wasm32")]
         {
-            if let Some(window) = web_sys::window() {
-                if let Ok(hash) = window.location().hash() {
-                    let hash_trimmed = hash.trim_start_matches('#');
-                    let code = if let Some(stripped) = hash_trimmed.strip_prefix("r=") {
-                        Some(stripped)
-                    } else if let Some(stripped) = hash_trimmed.strip_prefix("code=") {
-                        Some(stripped)
-                    } else if !hash_trimmed.is_empty() && !hash_trimmed.contains('=') {
-                        Some(hash_trimmed)
-                    } else {
-                        None
-                    };
-
-                    if let Some(c) = code {
-                        let mut shared_state = shared::QuestionnaireState::from_embedded_data();
-                        if let Ok(_count) =
-                            shared::decode_responses_from_url_code(&mut shared_state, c)
-                        {
-                            info!(
-                                "Loaded shared results from URL hash with {} answers",
-                                _count
-                            );
-                            let shared_responses = shared_state.current_responses_snapshot();
-                            state.questionnaire.load_snapshot_with_undo(
-                                shared_responses,
-                                true,
-                                "Friend's Shared Link Loaded",
-                            );
-                            is_viewing_shared_link = true;
-                        }
-                    }
-                }
+            let fragment = web_sys::window().and_then(|w| w.location().hash().ok());
+            if let Some(shared_state) = fragment.as_deref().and_then(shared::shared_link) {
+                state.questionnaire.load_snapshot_with_undo(
+                    shared_state.current_responses_snapshot(),
+                    true,
+                    "Friend's Shared Link Loaded",
+                );
+                is_viewing_shared_link = true;
             }
         }
 
@@ -445,54 +420,11 @@ impl PersonalityApp {
     }
 
     pub fn import_from_bytes(&mut self, bytes: &[u8], filename: &str) -> Result<usize, String> {
-        if let Ok(count) = import_responses_from_bson(&mut self.state.questionnaire, bytes) {
-            self.is_viewing_shared_link = false;
-            self.state.questionnaire.rebuild_cache();
-            self.persist_state();
-            return Ok(count);
-        }
-
-        if let Ok(text) = std::str::from_utf8(bytes) {
-            let trimmed = text.trim();
-            if trimmed.starts_with('{') {
-                if let Ok(count) =
-                    import_responses_from_json(&mut self.state.questionnaire, trimmed)
-                {
-                    self.is_viewing_shared_link = false;
-                    self.state.questionnaire.rebuild_cache();
-                    self.persist_state();
-                    return Ok(count);
-                }
-            } else if trimmed.contains('#')
-                || trimmed.contains(',')
-                || trimmed.to_lowercase().contains("item_id")
-            {
-                if let Ok(count) = import_responses_from_csv(&mut self.state.questionnaire, trimmed)
-                {
-                    self.is_viewing_shared_link = false;
-                    self.state.questionnaire.rebuild_cache();
-                    self.persist_state();
-                    return Ok(count);
-                }
-            } else {
-                use base64::{Engine as _, engine::general_purpose};
-                if let Ok(decoded_bytes) = general_purpose::STANDARD.decode(trimmed) {
-                    if let Ok(count) =
-                        import_responses_from_bson(&mut self.state.questionnaire, &decoded_bytes)
-                    {
-                        self.is_viewing_shared_link = false;
-                        self.state.questionnaire.rebuild_cache();
-                        self.persist_state();
-                        return Ok(count);
-                    }
-                }
-            }
-        }
-
-        Err(format!(
-            "Could not parse '{}'. Supported formats: .bson, .json, .csv",
-            filename
-        ))
+        let count = shared::import_backup(&mut self.state.questionnaire, bytes)
+            .map_err(|e| format!("Could not read '{filename}'. {e}"))?;
+        self.is_viewing_shared_link = false;
+        self.persist_state();
+        Ok(count)
     }
 }
 

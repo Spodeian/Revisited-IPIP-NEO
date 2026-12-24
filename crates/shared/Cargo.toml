@@ -9,8 +9,10 @@ description = "Core psychometric models, scoring calculations, datasets, and ser
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
+base64 = { workspace = true }
 spodeian-export = { workspace = true }
 spodeian-persist = { workspace = true }
+spodeian-site = { workspace = true }
 spodeian-tokens = { workspace = true }
 
 [dev-dependencies]

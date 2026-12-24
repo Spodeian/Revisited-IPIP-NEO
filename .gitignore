@@ -8,11 +8,9 @@
 Cargo.lock.log
 *.log
 
-# Trunk Web & WASM Bundler Artifacts
+# Site build output
 /dist/
-/crates/web/dist/
 .stage/
-.trunk/
 
 # Wrangler & Cloudflare Local State
 .wrangler/

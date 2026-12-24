@@ -1,0 +1,37 @@
+/* The app's own styles; colours come from the kit's tokens. */
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+button, select, textarea, input[type="file"], .primary {
+  font: inherit; color: var(--sk-text-primary); background: var(--sk-surface);
+  border: 1px solid var(--sk-text-secondary); border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem; min-height: 2.75rem;
+}
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.55; }
+button[aria-pressed="true"], button[aria-current="true"] { outline: 3px solid var(--sk-accent); font-weight: 700; }
+.primary { display: inline-flex; align-items: center; font-weight: 700; border-width: 2px; border-color: var(--sk-accent); }
+.card { border: 1px solid var(--sk-border); border-radius: 0.5rem; padding: 1rem; margin-block: 1rem; }
+.statement { font-size: 1.4rem; font-weight: 700; min-height: 3.5rem; }
+.responses { display: grid; gap: 0.375rem; margin-bottom: 1rem; }
+.progress { display: grid; gap: 0.25rem; margin-top: 1rem; }
+progress { width: 100%; }
+fieldset, details { margin-block: 1rem; }
+fieldset label { margin-inline-end: 1rem; }
+summary { cursor: pointer; }
+textarea { display: block; width: 100%; margin-block: 0.5rem; }
+.item-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr)); gap: 0.25rem; margin-top: 0.5rem; }
+.item-map button { padding: 0.25rem; }
+.item-map button[data-answer] { border-width: 3px; text-decoration: underline; }
+.notice:empty { display: none; }
+.notice { border-inline-start: 4px solid var(--sk-accent); padding-inline-start: 0.75rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: start; vertical-align: top; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--sk-border); }
+th details { margin: 0; font-weight: 400; min-width: 14rem; }
+tr[data-level="Meta-trait"] summary { font-weight: 700; }
+tr[data-level="Trait"] summary { padding-inline-start: 0.75rem; font-weight: 700; }
+tr[data-level="Facet"] summary { padding-inline-start: 1.5rem; }
+.level { font-size: 0.8em; color: var(--sk-text-secondary); }
+.gauge { width: 7rem; height: 0.8rem; }
+.gauge-track, .gauge-zero { fill: var(--sk-text-secondary); stroke: var(--sk-text-secondary); }
+.gauge-band { fill: var(--sk-accent); opacity: 0.4; }
+.gauge-score { fill: var(--sk-text-primary); }

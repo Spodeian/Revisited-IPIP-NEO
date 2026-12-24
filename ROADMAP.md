@@ -26,6 +26,11 @@
 
 ---
 
+## Website on the site kit [COMPLETE]
+- [x] Pre-rendered Leptos pages with browser and accessibility tests.
+
+---
+
 ## Phase 4: Mobile Android Deployment (`cargo-ndk`) [ACTIVE]
 - [x] Multi-target toolchain support (`aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`).
 - [x] Native `cdylib` output with `android_main` activity entry point.
