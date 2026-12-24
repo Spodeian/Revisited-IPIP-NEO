@@ -14,13 +14,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 
 - **The website is rebuilt as pre-rendered pages (Leptos on the Spodeian site kit)** with its own
   address for the assessment, results, about and privacy pages. The download is much smaller.
-  Saved assessments, theme and dyslexia settings carry over. The desktop and mobile apps are
-  unchanged.
+  Saved assessments, theme and dyslexia settings carry over.
+- **The Android and iOS apps now show the same pages as the website**, in a Tauri shell, and
+  work offline. File downloads and printing from inside them are not yet checked.
 - A shared link now opens read-only and leaves your own answers alone.
 - The website is no longer published to GitHub Pages.
 
 ### Removed
 
+- **The desktop app.** Answers saved by it stay on your computer; export them from the old app
+  and import the file on the website.
 - From the website only: live results beside the questions on wide screens, mouse-scroll and
   up/down arrow navigation, the time-remaining estimate, the command palette (Ctrl+K), hover
   details on the statement and answer buttons, the storage warning banners and diagnostics

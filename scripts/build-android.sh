@@ -1,20 +1,18 @@
 #!/usr/bin/env bash
+# Builds the Android app with the Tauri CLI. Needs the Android SDK and NDK (ANDROID_HOME and NDK_HOME set).
+# The site is built first (see tauri.conf.json), which needs cargo-leptos, wasm-bindgen and wrangler.
+# Arguments go to `cargo tauri android build`, e.g. `--apk --target aarch64`.
 set -euo pipefail
+cd "$(dirname "$0")/../crates/native"
 
-OUTPUT_DIR="${1:-target/android/jniLibs}"
-
-echo "============================================================"
-echo " Building Revisited IPIP-NEO for Android via cargo-ndk"
-echo "============================================================"
-
-if ! command -v cargo-ndk &> /dev/null; then
-    echo "cargo-ndk could not be found. Installing..."
-    cargo install cargo-ndk
+if ! cargo tauri --version &> /dev/null; then
+    cargo install tauri-cli --version "^2" --locked
 fi
 
-mkdir -p "$OUTPUT_DIR"
+# The generated project is not committed.
+if [ ! -d gen/android ]; then
+    cargo tauri android init --ci
+    cargo tauri icon icons/icon.png
+fi
 
-echo "[*] Compiling crates/app for Android architectures..."
-cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o "$OUTPUT_DIR" build --package app --release
-
-echo "[+] Android build complete! Libraries emitted to: $OUTPUT_DIR"
+cargo tauri android build "$@"

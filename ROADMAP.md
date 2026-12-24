@@ -31,8 +31,8 @@
 
 ---
 
-## Phase 4: Mobile Android Deployment (`cargo-ndk`) [ACTIVE]
-- [x] Multi-target toolchain support (`aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`).
-- [x] Native `cdylib` output with `android_main` activity entry point.
-- [x] Automated compilation scripts (`scripts/build-android.ps1`, `scripts/build-android.sh`).
-- [ ] Mobile touch slider responsiveness, Android SafeArea insets, and haptic feedback.
+## Phase 4: Android and iOS apps (Tauri) [ACTIVE]
+- [x] A Tauri shell (`crates/native`) around the built website.
+- [x] Build scripts (`scripts/build-android.sh`, `scripts/build-ios.sh`).
+- [ ] Downloads and printing from inside the apps.
+- [ ] A drawn app icon, signing and store releases.

@@ -11,15 +11,15 @@ use spodeian_site::build::xtask::{XtaskConfig, main_with};
 use spodeian_site::manifest::PageDef;
 use web::App;
 
-/// Styles, the app manifest and the loader. The loader also registers the service worker and
-/// drops the caches the egui build's worker left behind.
+/// Styles, the app manifest and the loader. The loader also registers the service worker (not
+/// in the phone apps, which ship their files) and drops the caches the egui build's worker left.
 const HEAD: &str = "<link rel=\"stylesheet\" href=\"/kit.css\">\
     <link rel=\"stylesheet\" href=\"/site.css\">\
     <link rel=\"manifest\" href=\"/manifest.json\">\
     <meta name=\"theme-color\" content=\"#121212\">\
     <script type=\"module\">\
     import init, { hydrate } from '/pkg/web.js';\
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');\
+    if ('serviceWorker' in navigator && !window.__TAURI_INTERNALS__) navigator.serviceWorker.register('/sw.js');\
     if ('caches' in window) caches.keys().then(keys => keys\
     .filter(k => k.startsWith('ipip-neo-cache-')).forEach(k => caches.delete(k)));\
     await init({ module_or_path: '/pkg/web.wasm' });\
