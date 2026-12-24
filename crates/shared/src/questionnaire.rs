@@ -36,6 +36,7 @@ pub enum Response {
 
 impl Response {
     #[inline]
+    #[must_use]
     pub const fn to_score(self) -> f32 {
         match self {
             Self::StronglyDisagree => -1.0,
@@ -46,6 +47,7 @@ impl Response {
         }
     }
 
+    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::StronglyDisagree => "Strongly Disagree",
@@ -56,6 +58,7 @@ impl Response {
         }
     }
 
+    #[must_use]
     pub const fn shortcut(self) -> &'static str {
         match self {
             Self::StronglyDisagree => "1",
@@ -271,6 +274,7 @@ impl Facet {
         Facet::Calmness,
     ];
 
+    #[must_use]
     pub fn parse(s: &str) -> Option<Self> {
         let trimmed = s.trim();
         if matches_ci(trimmed, "anxiety") {
@@ -352,7 +356,8 @@ impl Facet {
         }
     }
 
-    pub fn parent_trait(&self) -> Trait {
+    #[must_use]
+    pub const fn parent_trait(&self) -> Trait {
         match self {
             Self::Anxiety | Self::Anger | Self::Dominance | Self::Emotionality => {
                 Trait::Neuroticism
@@ -439,6 +444,7 @@ impl Trait {
         Trait::Impulsivity,
     ];
 
+    #[must_use]
     pub fn parse(s: &str) -> Option<Self> {
         let trimmed = s.trim();
         if matches_ci(trimmed, "neuroticism") {
@@ -458,7 +464,8 @@ impl Trait {
         }
     }
 
-    pub fn parent_meta_trait(&self) -> MetaTrait {
+    #[must_use]
+    pub const fn parent_meta_trait(&self) -> MetaTrait {
         match self {
             Self::Neuroticism | Self::Conscientiousness => MetaTrait::Stability,
             Self::Sociability | Self::OpennessToExperience => MetaTrait::Plasticity,
@@ -466,6 +473,7 @@ impl Trait {
         }
     }
 
+    #[must_use]
     pub fn child_facets(&self) -> Vec<Facet> {
         Facet::ALL
             .iter()
@@ -513,6 +521,7 @@ impl MetaTrait {
         MetaTrait::Disinhibition,
     ];
 
+    #[must_use]
     pub fn parse(s: &str) -> Option<Self> {
         let trimmed = s.trim();
         if matches_ci(trimmed, "stability") {
@@ -526,6 +535,7 @@ impl MetaTrait {
         }
     }
 
+    #[must_use]
     pub fn child_traits(&self) -> Vec<Trait> {
         Trait::ALL
             .iter()
@@ -545,6 +555,7 @@ pub enum ScoreTier {
 }
 
 impl ScoreTier {
+    #[must_use]
     pub fn from_score(score: f32) -> Self {
         if score < -0.6 {
             Self::VeryLow
@@ -559,6 +570,7 @@ impl ScoreTier {
         }
     }
 
+    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::VeryLow => "Very Low",
@@ -579,6 +591,7 @@ pub struct NormParameters {
 
 impl NormParameters {
     /// Creates custom normative parameters.
+    #[must_use]
     pub const fn new(mean: f32, sd: f32) -> Self {
         Self { mean, sd }
     }
@@ -630,6 +643,7 @@ impl NormSet {
     }
 
     /// Synthetic theoretical prior (`mean = 0.0`, `sd = 0.40`) pending empirical sample norms.
+    #[must_use]
     pub fn theoretical_tga() -> Self {
         Self::with_uniform_parameters(
             "Theoretical TGA Prior (Zero-Centered)",
@@ -639,6 +653,7 @@ impl NormSet {
     }
 
     /// Returns norming parameters for a meta-trait, falling back to `THEORETICAL_DEFAULT`.
+    #[must_use]
     pub fn for_meta_trait(&self, meta: MetaTrait) -> NormParameters {
         self.meta_traits
             .get(&meta)
@@ -647,6 +662,7 @@ impl NormSet {
     }
 
     /// Returns norming parameters for a trait, falling back to `THEORETICAL_DEFAULT`.
+    #[must_use]
     pub fn for_trait(&self, r#trait: Trait) -> NormParameters {
         self.traits
             .get(&r#trait)
@@ -655,6 +671,7 @@ impl NormSet {
     }
 
     /// Returns norming parameters for a facet, falling back to `THEORETICAL_DEFAULT`.
+    #[must_use]
     pub fn for_facet(&self, facet: Facet) -> NormParameters {
         self.facets
             .get(&facet)
@@ -675,6 +692,7 @@ pub enum AdministrationMode {
 
 impl AdministrationMode {
     /// Full human-readable label for dialogs and selectors.
+    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::Full221 => "Full Battery (221 items)",
@@ -683,6 +701,7 @@ impl AdministrationMode {
     }
 
     /// Concise badge/menu label.
+    #[must_use]
     pub const fn short_label(self) -> &'static str {
         match self {
             Self::Full221 => "Full (221)",
@@ -693,6 +712,7 @@ impl AdministrationMode {
 
 /// Computes the deterministic 112-item facet-balanced subset indices (up to 4 items per
 /// facet across all 28 facets, then topped up to 112 in `Optimized_Keys.csv` order).
+#[must_use]
 pub fn rapid_112_indices(questions: &[Question]) -> Vec<usize> {
     const TARGET_LEN: usize = 112;
     let target = TARGET_LEN.min(questions.len());
@@ -739,6 +759,7 @@ pub fn rapid_112_indices(questions: &[Question]) -> Vec<usize> {
 }
 
 /// Generates a plain-language 2-sentence interpretation for a construct score tier.
+#[must_use]
 pub fn construct_narrative(name: &str, tier: ScoreTier, description: &str) -> String {
     let stance = match tier {
         ScoreTier::VeryLow => "strongly below the theoretical midpoint",
@@ -799,7 +820,7 @@ pub struct ScoreWeight<T: Aspect> {
 }
 
 impl<T: Aspect> ScoreWeight<T> {
-    pub fn new(category: T, weight: f32) -> Self {
+    pub const fn new(category: T, weight: f32) -> Self {
         Self { category, weight }
     }
 }
@@ -847,6 +868,7 @@ impl ScoreAccumulator {
         self.answered_count = self.answered_count.saturating_sub(1);
     }
 
+    #[must_use]
     pub fn normalized_score(&self) -> Option<f32> {
         if self.total_abs_weight == 0.0 {
             None
@@ -858,6 +880,7 @@ impl ScoreAccumulator {
     /// Standard Error (SE) projected onto the normalized [-1.0, 1.0] interval:
     /// SE = \frac{\sqrt{\sum w_i^2}}{\sum |w_i|} \times \sigma_{\text{scale}}
     /// where \sigma_{\text{scale}} = 0.5 (standard deviation scale of discrete Likert responses mapped to [-1, 1]).
+    #[must_use]
     pub fn standard_error(&self) -> Option<f32> {
         if self.total_abs_weight == 0.0 {
             None
@@ -873,6 +896,7 @@ impl ScoreAccumulator {
     }
 
     /// Computes standardized z-score relative to [`NormParameters`] (`None` if uncomputed or `sd <= 0`).
+    #[must_use]
     pub fn z_score(&self, norms: NormParameters) -> Option<f32> {
         if !norms.sd.is_finite() || norms.sd <= f32::EPSILON || !norms.mean.is_finite() {
             return None;
@@ -881,6 +905,7 @@ impl ScoreAccumulator {
     }
 
     /// Computes estimated percentile in `[0.0, 100.0]` under a Gaussian norming assumption.
+    #[must_use]
     pub fn percentile_estimate(&self, norms: NormParameters) -> Option<f32> {
         self.z_score(norms).map(|z| {
             let cdf = 0.5 * (1.0 + erf_approx(f64::from(z) / std::f64::consts::SQRT_2));
@@ -956,6 +981,7 @@ impl Default for QuestionnaireState {
 
 impl QuestionnaireState {
     /// Loads all questions from the embedded datasets in optimized order.
+    #[must_use]
     pub fn from_embedded_data() -> Self {
         let questions = load_optimized_questions();
         let queue: VecDeque<usize> = (0..questions.len()).collect();
@@ -977,6 +1003,7 @@ impl QuestionnaireState {
     }
 
     /// Returns the ordered list of active question indices for the current [`AdministrationMode`].
+    #[must_use]
     pub fn active_question_indices(&self) -> Vec<usize> {
         match self.admin_mode {
             AdministrationMode::Full221 => (0..self.questions.len()).collect(),
@@ -985,6 +1012,7 @@ impl QuestionnaireState {
     }
 
     /// Returns a boolean mask indexed by `self.questions` marking active protocol items.
+    #[must_use]
     pub fn active_question_mask(&self) -> Vec<bool> {
         let mut mask = vec![false; self.questions.len()];
         for idx in self.active_question_indices() {
@@ -1015,6 +1043,7 @@ impl QuestionnaireState {
     }
 
     /// Captures compact construct score vectors for longitudinal snapshots.
+    #[must_use]
     pub fn snapshot_construct_scores(
         &self,
     ) -> (
@@ -1146,16 +1175,19 @@ impl QuestionnaireState {
     }
 
     /// Whether an undo action is currently available.
-    pub fn can_undo(&self) -> bool {
+    #[must_use]
+    pub const fn can_undo(&self) -> bool {
         !self.undo_stack.is_empty()
     }
 
     /// Whether a redo action is currently available.
-    pub fn can_redo(&self) -> bool {
+    #[must_use]
+    pub const fn can_redo(&self) -> bool {
         !self.redo_stack.is_empty()
     }
 
     /// Returns a snapshot of all current question responses.
+    #[must_use]
     pub fn current_responses_snapshot(&self) -> Vec<Option<Response>> {
         self.questions.iter().map(|q| q.response).collect()
     }
@@ -1630,7 +1662,7 @@ impl QuestionnaireState {
     }
 
     /// Navigates to the previous question.
-    pub fn navigate_previous(&mut self) {
+    pub const fn navigate_previous(&mut self) {
         if self.questions.is_empty() {
             return;
         }
@@ -1642,7 +1674,7 @@ impl QuestionnaireState {
     }
 
     /// Navigates to the next question.
-    pub fn navigate_next(&mut self) {
+    pub const fn navigate_next(&mut self) {
         if self.questions.is_empty() {
             return;
         }
@@ -1682,6 +1714,7 @@ impl QuestionnaireState {
     }
 
     /// Count of questions that have been answered.
+    #[must_use]
     pub fn answered_count(&self) -> usize {
         self.questions
             .iter()
@@ -1690,17 +1723,20 @@ impl QuestionnaireState {
     }
 
     /// Count of questions that remain unanswered in the active protocol.
+    #[must_use]
     pub fn unanswered_count(&self) -> usize {
         self.active_total_count()
             .saturating_sub(self.active_answered_count())
     }
 
     /// Total questions count across the underlying 221-item bank.
-    pub fn total_questions(&self) -> usize {
+    #[must_use]
+    pub const fn total_questions(&self) -> usize {
         self.questions.len()
     }
 
     /// Total items belonging to the currently active [`AdministrationMode`] (`221` or `112`).
+    #[must_use]
     pub fn active_total_count(&self) -> usize {
         match self.admin_mode {
             AdministrationMode::Full221 => self.questions.len(),
@@ -1709,6 +1745,7 @@ impl QuestionnaireState {
     }
 
     /// Count of answered items belonging to the currently active [`AdministrationMode`].
+    #[must_use]
     pub fn active_answered_count(&self) -> usize {
         match self.admin_mode {
             AdministrationMode::Full221 => self.answered_count(),
@@ -1720,6 +1757,7 @@ impl QuestionnaireState {
     }
 
     /// Completion rate in [0.0, 1.0] for the active protocol.
+    #[must_use]
     pub fn completion_rate(&self) -> f32 {
         let denom = self.active_total_count();
         if denom == 0 {
@@ -1730,6 +1768,7 @@ impl QuestionnaireState {
     }
 
     /// Checks if all items of the active protocol have been answered.
+    #[must_use]
     pub fn is_completed(&self) -> bool {
         let denom = self.active_total_count();
         denom > 0 && self.active_answered_count() == denom

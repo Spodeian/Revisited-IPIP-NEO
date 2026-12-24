@@ -62,6 +62,7 @@ pub struct ItemResponseReport {
 }
 
 impl FullAssessmentReport {
+    #[must_use]
     pub fn from_state(state: &QuestionnaireState) -> Self {
         let meta_traits = MetaTrait::ALL
             .iter()
@@ -210,6 +211,7 @@ fn build_construct_summaries<A: Aspect>(
 
 impl ShareableSummaryReport {
     /// Builds a privacy-preserving summary report (no raw item answers) from questionnaire state.
+    #[must_use]
     pub fn from_state(state: &QuestionnaireState) -> Self {
         let norms = NormSet::theoretical_tga();
         Self {
@@ -239,6 +241,7 @@ impl ShareableSummaryReport {
 }
 
 /// Exports the full assessment report as pretty-printed JSON via `spodeian_export`.
+#[must_use]
 pub fn export_to_json(state: &QuestionnaireState) -> String {
     let report = FullAssessmentReport::from_state(state);
     spodeian_export::export_to_json(&report).unwrap_or_else(|_| "{}".to_string())
@@ -246,11 +249,13 @@ pub fn export_to_json(state: &QuestionnaireState) -> String {
 
 /// Exports a privacy-preserving summary JSON containing construct scores, SEs,
 /// and plain-language narratives with all raw item responses stripped.
+#[must_use]
 pub fn export_shareable_summary_json(state: &QuestionnaireState) -> String {
     let summary = ShareableSummaryReport::from_state(state);
     spodeian_export::export_to_json(&summary).unwrap_or_else(|_| "{}".to_string())
 }
 
+#[must_use]
 pub fn export_to_csv(state: &QuestionnaireState) -> String {
     let mut out = String::new();
 
@@ -326,6 +331,7 @@ fn tier_color_hex(tier_label: &str) -> &'static str {
     }
 }
 
+#[must_use]
 pub fn export_to_svg(state: &QuestionnaireState) -> String {
     let report = FullAssessmentReport::from_state(state);
     let mut svg_elements = String::new();
@@ -504,6 +510,7 @@ fn escape_html(input: &str) -> String {
     out
 }
 
+#[must_use]
 pub fn export_to_printable_html(state: &QuestionnaireState) -> String {
     let report = FullAssessmentReport::from_state(state);
 
@@ -812,6 +819,7 @@ const BASE64_URL_ALPHABET: &[u8; 64] =
     b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
 /// Encodes all current question responses into an ultra-compact, URL-safe Base64 bitpacked string (~111 chars).
+#[must_use]
 pub fn encode_responses_to_url_code(state: &QuestionnaireState) -> String {
     let mut raw_vals = Vec::with_capacity(state.questions.len());
     for q in &state.questions {
@@ -830,6 +838,7 @@ pub fn encode_responses_to_url_code(state: &QuestionnaireState) -> String {
 }
 
 /// Packs an arbitrary sequence of 3-bit values into a continuous byte array.
+#[must_use]
 pub fn pack_3bit_stream(values: &[u8]) -> Vec<u8> {
     let total_bits = values.len() * 3;
     let mut bytes = vec![0u8; total_bits.div_ceil(8)];
@@ -848,6 +857,7 @@ pub fn pack_3bit_stream(values: &[u8]) -> Vec<u8> {
 }
 
 /// Unpacks 3-bit values from a continuous byte array.
+#[must_use]
 pub fn unpack_3bit_stream(bytes: &[u8], count: usize) -> Vec<u8> {
     let mut values = Vec::with_capacity(count);
     for i in 0..count {

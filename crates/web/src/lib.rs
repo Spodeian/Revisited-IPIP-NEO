@@ -1,5 +1,6 @@
 //! The site's views: the same on the server and in the browser.
-
+// As in `spodeian-leptos-ui`: `view!` always uses what a component returns.
+#![allow(clippy::must_use_candidate)]
 // Hydrating the nested view types overflows the default.
 #![recursion_limit = "256"]
 

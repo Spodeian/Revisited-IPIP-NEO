@@ -26,6 +26,17 @@ too_many_arguments = "allow"
 needless_borrow = "allow"
 dbg_macro = "warn"
 undocumented_unsafe_blocks = "warn"
+# Same set as spodeian-core's `[workspace.lints]`.
+must_use_candidate = "warn"
+missing_const_for_fn = "warn"
+needless_pass_by_ref_mut = "warn"
+fn_params_excessive_bools = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+private_intra_doc_links = "deny"
 
 [workspace.dependencies]
 proptest = "1"
