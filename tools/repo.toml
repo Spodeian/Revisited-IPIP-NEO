@@ -7,10 +7,5 @@ coverage = 41 # total line coverage (41.93%); a release may not fall more than a
 [classes]
 critical = ["crates/shared/"] # psychometric scoring, TGA, saved state and migrations
 standard = []
-surface = ["crates/native/", "crates/web/"]
+surface = ["crates/web/"]
 experiment = []
-
-[[gap]]
-check = "android check"
-reason = "ANDROID_NDK_HOME not installed on this machine"
-review = "2027-01-15"
