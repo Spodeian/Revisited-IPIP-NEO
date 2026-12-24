@@ -99,8 +99,14 @@ test("answering everything leads to results that can be exported and imported", 
   await open(page);
   await page.getByText("Your data").click();
   await page.getByRole("button", { name: "Reset the assessment" }).click();
+  const kept = () => page.evaluate(() => [localStorage.getItem("revisited_ipip_neo_state"), localStorage.getItem("app")]);
+  await page.evaluate(() => {
+    localStorage.setItem("revisited_ipip_neo_state", "old answers");
+    localStorage.setItem("app", "old answers");
+  });
   await page.getByRole("button", { name: "Yes, clear them" }).click();
   await expect(page.getByText(/^0 of \d+ answered$/)).toBeVisible();
+  await expect.poll(kept).toEqual([null, null]);
   await page.getByLabel(/Restore from a backup file/).setInputFiles(await file.path());
   await expect(page.getByText(/Restored \d+ answers/)).toBeVisible();
 });

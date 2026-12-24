@@ -4,8 +4,12 @@ use std::time::Duration;
 
 use leptos::prelude::*;
 use shared::{AppState, SavedState, prepare_loaded_state, store_options};
+#[cfg(feature = "hydrate")]
+use shared::{DEDICATED_STORAGE_KEY, LEGACY_APP_KEY};
 use spodeian_persist::StoreHandle;
 use spodeian_persist::app_store::SaveOutcome;
+#[cfg(feature = "hydrate")]
+use spodeian_persist::{AppStore, StorageError};
 
 use crate::browser;
 
@@ -139,8 +143,36 @@ impl Session {
         self.save();
     }
 
+    /// Clears the answers, and the copies an upgrade kept in case of a rollback.
+    pub fn reset(self) {
+        #[cfg(feature = "hydrate")]
+        wasm_bindgen_futures::spawn_local(async move {
+            let removed = remove_kept_copies().await;
+            // Saved after the removal, which takes the current copy with it.
+            self.edit(AppState::reset_questionnaire);
+            if removed.is_err() {
+                self.notice.set(
+                    "Some old saved answers could not be removed. Clear this site's data in your browser."
+                        .into(),
+                );
+            }
+        });
+    }
+
     /// Whether the controls that change answers should be off.
     pub fn locked(self) -> bool {
         matches!(self.status.get(), Status::Loading | Status::Shared)
     }
+}
+
+#[cfg(feature = "hydrate")]
+async fn remove_kept_copies() -> Result<(), StorageError> {
+    // The egui site's `localStorage` values are removed even if `AppStore` cannot read them.
+    if let Ok(Some(storage)) = leptos::prelude::window().local_storage() {
+        for key in [DEDICATED_STORAGE_KEY, LEGACY_APP_KEY] {
+            let _ = storage.remove_item(key);
+        }
+    }
+    let (mut store, _) = AppStore::<SavedState>::open_with(store_options()).await?;
+    store.reset().await
 }

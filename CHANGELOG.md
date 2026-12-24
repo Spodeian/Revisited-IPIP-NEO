@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 
 ## [Unreleased]
 
+### Fixed
+
+- "Reset the assessment" on the website also removes the old copies of your answers that an
+  upgrade keeps in the browser.
+
 ### Changed
 
 - **The website is rebuilt as pre-rendered pages (Leptos on the Spodeian site kit)** with its own
