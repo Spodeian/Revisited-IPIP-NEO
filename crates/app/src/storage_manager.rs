@@ -21,7 +21,8 @@ pub use shared::{SavedState, prepare_loaded_state, store_options};
 /// parsing to `spodeian_persist::StateMigrator` with legacy RON fallback.
 pub fn deserialize_app_state(content: &str) -> Result<shared::AppState, StorageError> {
     spodeian_persist::StateMigrator::deserialize_with_fallback(content, |trimmed| {
-        ron::from_str::<shared::AppState>(trimmed).map_err(|e| e.to_string())
+        ron::from_str::<shared::AppState>(trimmed)
+            .map_err(|e| StorageError::DeserializationFailed(e.to_string()))
     })
 }
 
