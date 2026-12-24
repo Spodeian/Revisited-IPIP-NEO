@@ -24,4 +24,5 @@ allow = [
 exceptions = [
     # egui's bundled fonts (Hack, Noto, Ubuntu-Light).
     { crate = "epaint_default_fonts", allow = ["OFL-1.1", "Ubuntu-font-1.0"] },
+    { crate = "spodeian-ui", allow = ["OFL-1.1"] },
 ]

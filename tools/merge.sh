@@ -13,16 +13,30 @@ set -euo pipefail
 pr=${1:?usage: bash tools/merge.sh <PR>}
 cd "$(git rev-parse --show-toplevel)"
 die() { echo "merge: $1" >&2; exit 1; }
-field() { gh pr view "$pr" --json "$1" --jq ".$1" | tr -d '\r'; }
+# REST only: `gh pr` uses GraphQL, which cloud sessions cannot reach.
+api="repos/{owner}/{repo}"
+field() { # name of the value, as a jq filter on the PR
+  gh api "$api/pulls/$pr" --jq "$1" | tr -d '\r'
+}
+pages() { # list path, jq filter for each item; every page, as --paginate can stop at the first
+  local page=1 out n
+  while :; do
+    out=$(gh api "$1?per_page=100&page=$page" --jq "length, (.[] | $2)" | tr -d '\r') || return 1
+    n=${out%%$'\n'*}
+    [[ $out != *$'\n'* ]] || printf '%s\n' "${out#*$'\n'}"
+    [ "$n" -ge 100 ] || return 0
+    page=$((page + 1))
+  done
+}
 
 mergeable() {
-  [ "$(field state)" = OPEN ] || die "#$pr is not open"
-  [ "$(field isDraft)" = false ] || die "#$pr is a draft"
+  [ "$(field .state)" = open ] || die "#$pr is not open"
+  [ "$(field .draft)" = false ] || die "#$pr is a draft"
 }
 mergeable
-base=$(field baseRefName) branch=$(field headRefName) title=$(field title)
+base=$(field .base.ref) branch=$(field .head.ref) title=$(field .title)
 # A fork's branch name is someone else's choice (it can be "dev"), and this script pushes it.
-[ "$(field isCrossRepository)" = false ] || die "#$pr comes from a fork; move it to a branch here first"
+[ "$(field '.head.repo.full_name != .base.repo.full_name')" = false ] || die "#$pr comes from a fork; move it to a branch here first"
 [ "$branch" != dev ] && [ "$branch" != main ] || die "$branch is not a feature branch"
 git fetch -q origin
 [ "$base" = dev ] || die "#$pr targets $base, not dev; only the owner merges into anything else"
@@ -36,7 +50,7 @@ unset MERGE_FROM_BASE # or test-merge.sh, run by the checks, would skip the step
   die "the title must be 'type(scope): subject', 72 characters at most (plan §18.3)"
 
 # The text under a template heading, without the template's comments.
-body=$(field body)
+body=$(field '.body // ""')
 section() {
   printf '%s\n' "$body" | awk '{ # drop comments, which may run over several lines
       out = ""
@@ -64,7 +78,7 @@ fi
 
 [ "$(git branch --show-current)" = "$branch" ] || die "check out $branch first"
 [ -z "$(git status --porcelain)" ] || die "commit or remove your changes first"
-[ "$(git rev-parse HEAD)" = "$(field headRefOid)" ] || die "$branch and the PR differ; push or pull first"
+[ "$(git rev-parse HEAD)" = "$(field .head.sha)" ] || die "$branch and the PR differ; push or pull first"
 
 # One merge at a time, across every worktree of this clone.
 lock="$(git rev-parse --git-common-dir)/merge.lock" told=0
@@ -84,15 +98,18 @@ trap 'rm -rf "$lock"' EXIT
 echo $$ >"$lock/pid"
 
 git fetch -q origin
-decision=$(field reviewDecision)
-[ "$decision" != CHANGES_REQUESTED ] || die "a reviewer requested changes"
-verdict=$(gh pr view "$pr" --json comments --jq '.comments[] | .authorAssociation as $a
-    | .body | split("\n")[] | select(startswith("Reviewed ")) | $a + " " + .' |
-  tr -d '\r' | sed -nE 's/^(OWNER|MEMBER|COLLABORATOR) Reviewed ([0-9a-f]{7,40}): (pass|changes needed)[[:space:]]*$/\2 \3/p' |
+# Each reviewer's latest verdict, as GitHub counts them: a later comment or an unsent (pending)
+# review does not withdraw a request for changes, and an outsider's request does not block.
+reviews=$(pages "$api/pulls/$pr/reviews" '.author_association + " " + .user.login + " " + .state')
+awk '$1 ~ /^(OWNER|MEMBER|COLLABORATOR)$/ && $3 != "COMMENTED" && $3 != "PENDING" { last[$2] = $3 }
+  END { for (u in last) if (last[u] == "CHANGES_REQUESTED") exit 1 }' <<<"$reviews" ||
+  die "a reviewer requested changes"
+comments=$(pages "$api/issues/$pr/comments" '.author_association as $a
+    | (.body // "") | split("\n")[] | select(startswith("Reviewed ")) | $a + " " + .')
+verdict=$(printf '%s\n' "$comments" | tr -d '\r' | sed -nE 's/^(OWNER|MEMBER|COLLABORATOR) Reviewed ([0-9a-f]{7,40}):[[:space:]]*(.*[^[:space:]])[[:space:]]*$/\2 \3/p' |
   tail -1)
-case $verdict in
-  *" changes needed") die "the latest review asks for changes" ;;
-esac
+# Anything but "pass" blocks, so a "fail" or a misspelt verdict cannot slip through.
+[[ -z $verdict || ${verdict#* } == pass ]] || die "the latest review asks for changes"
 if [[ $review == yes* ]]; then
   [ -n "$verdict" ] || die "no review yet: a comment must end 'Reviewed <commit>: pass'"
   reviewed=$(git rev-parse -q --verify "${verdict%% *}^{commit}") &&
@@ -119,13 +136,13 @@ git fetch -q origin
 git merge-base --is-ancestor "origin/$base" "$head" || die "$base moved during the checks; run this again"
 # The PR can change on GitHub while the checks run, and the merge below does not look at it.
 mergeable
-[ "$(field headRefOid)" = "$head" ] || die "#$pr has other commits than the ones checked"
-[ "$(field baseRefName)" = "$base" ] || die "#$pr no longer targets $base"
+[ "$(field .head.sha)" = "$head" ] || die "#$pr has other commits than the ones checked"
+[ "$(field .base.ref)" = "$base" ] || die "#$pr no longer targets $base"
 
-gh pr comment "$pr" --body "\`bash tools/local-ci.sh --quick\` on \`$head\`: $result" >/dev/null
+gh api "$api/issues/$pr/comments" -f body="\`bash tools/local-ci.sh --quick\` on \`$head\`: $result" >/dev/null
 # This names the branch, where `gh pr merge` would use whatever base the PR has by now. GitHub
 # marks the PR merged once its commit is in its base.
-gh api "repos/{owner}/{repo}/merges" -f base="$base" -f head="$head" \
+gh api "$api/merges" -f base="$base" -f head="$head" \
   -f commit_message="Merge pull request #$pr from $branch
 
 $title" --silent

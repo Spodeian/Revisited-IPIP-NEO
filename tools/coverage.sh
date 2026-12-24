@@ -6,6 +6,7 @@
 #   bash tools/coverage.sh gate <lcov> <base>  lines changed since <base> meet their figure
 #   bash tools/coverage.sh judged <base>       "no" if gate would have no figure to meet
 #   bash tools/coverage.sh total <lcov>        no more than a point below repo.toml's coverage
+#   bash tools/coverage.sh clean <target>      removes a coverage build folder cargo cannot clean
 #
 # A line that can't sensibly be tested carries "// no-cover: reason". A changed critical file that
 # no test builds (wasm only, a feature off, build.rs) fails unless it says "// no-cover-file: reason"
@@ -25,7 +26,7 @@ classes() {
 
 # "file line" for each changed line that wants a test.
 changed_lines() {
-    # Test code is not judged, nor are lines with nothing to run.
+    # Test code is not judged, nor are lines with nothing to run, such as a lone attribute.
     git diff -U0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$1" -- '*.rs' |
       tr -d '\r' | awk '
       /^\+\+\+ / {
@@ -36,12 +37,18 @@ changed_lines() {
       /^@@/ { split($3, at, ","); line = substr(at[1], 2) + 0; next }
       /^\+/ {
         if (!test && $0 !~ /\/\/ no-cover: ./ &&
-            $0 !~ /^\+[ \t]*($|\/\/|(pub(\([a-z]+\))? )?(use|mod) )/) print file " " line
+            $0 !~ /^\+[ \t]*($|\/\/|(pub(\([a-z]+\))? )?(use|mod) )/ &&
+            $0 !~ /^\+[ \t]*#!?\[[A-Za-z0-9_:]+([ \t]*\(.*\)|[ \t]*=[ \t]*"[^"]*")?\][ \t\r]*$/) print file " " line
         line++
       }'
 }
 
 case ${1:-} in
+  # cargo cannot clean a folder that has lost its tag, and cargo-llvm-cov then counts stale results.
+  clean)
+    cov=$2/llvm-cov-target
+    [ ! -d "$cov" ] || [ -f "$cov/CACHEDIR.TAG" ] || rm -rf "$cov"
+    ;;
   check)
     tr -d '\r' <"$toml" | awk '
       { sub(/[ \t]*#.*/, "") }
@@ -143,5 +150,5 @@ case ${1:-} in
         exit bad
       }' <(printf '%s\n' "$changed") "$lcov"
     ;;
-  *) echo "usage: bash tools/coverage.sh check | gate <lcov> <base> | judged <base> | total <lcov>" >&2; exit 2 ;;
+  *) echo "usage: bash tools/coverage.sh check | gate <lcov> <base> | judged <base> | total <lcov> | clean <target>" >&2; exit 2 ;;
 esac

@@ -18,7 +18,7 @@ console_error_panic_hook = { workspace = true }
 tracing-web = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter", "ansi", "tracing-log"]}
-spodeian-telemetry = { workspace = true }
+spodeian-telemetry = { workspace = true, features = ["web"] }
 app = { workspace = true }
 
 [features]
