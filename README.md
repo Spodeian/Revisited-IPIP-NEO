@@ -5,7 +5,7 @@
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE.md)
 [![Rust: 2024 Edition](https://img.shields.io/badge/Rust-2024%20Edition-orange.svg)](https://www.rust-lang.org)
 
-A psychometric assessment built with Rust: a pre-rendered [Leptos](https://leptos.dev) website on the Spodeian site kit, served as static files from Cloudflare Workers, plus [`egui`](https://github.com/emilk/egui) apps for desktop and mobile. It administers a 221-item questionnaire in an order chosen to reduce standard error.
+A psychometric assessment built with Rust: a pre-rendered [Leptos](https://leptos.dev) website on the Spodeian site kit, served as static files from Cloudflare Workers, plus Android and iOS apps that wrap the same pages in [Tauri](https://tauri.app). It administers a 221-item questionnaire in an order chosen to reduce standard error.
 
 ---
 
@@ -25,8 +25,7 @@ This implementation is based on the Taxonomic Graph Analysis (TGA) methodology d
 | [`crates/shared`](crates/shared) | Items, keys, queue, scoring, saved state, imports and exports, and the site manifest. |
 | [`crates/web`](crates/web) | The website's pages, pre-rendered at build time and hydrated in the browser. |
 | [`crates/xtask`](crates/xtask) | Builds the website with the site kit. |
-| [`crates/app`](crates/app) | The `egui` interface used on desktop and mobile. |
-| [`crates/desktop`](crates/desktop) | The desktop executable. |
+| [`crates/native`](crates/native) | The Android and iOS apps: a Tauri shell around the built website. |
 
 ---
 
@@ -36,7 +35,7 @@ This implementation is based on the Taxonomic Graph Analysis (TGA) methodology d
 - **Scoring:** 3 meta-traits, 6 traits and 28 facets with intervals, synthetic prior percentiles and plain-language descriptions.
 - **Snapshots:** save up to 50 profiles on your device and compare them with your current scores.
 - **Sharing and export:** a read-only share link, a text summary, CSV, JSON, compressed BSON, SVG and a printable report.
-- **Private:** answers stay in your browser. The website has no server code.
+- **Private:** answers stay in your browser or app. The website has no server code.
 - **Accessible:** light, dark and high-contrast themes, dyslexia-friendly text, and keyboard controls (1–5 to answer, arrows to move, Delete to clear, Ctrl/Cmd+Z to undo).
 
 ---
@@ -51,7 +50,8 @@ Rust comes from [`rust-toolchain.toml`](rust-toolchain.toml). The website also n
 cargo run -p xtask -- build --env preview   # build into dist/public
 wrangler dev --env preview                  # serve it locally
 cargo run -p xtask -- css                   # regenerate public/kit.css
-cargo run -p desktop                        # the desktop app
+bash scripts/build-android.sh --debug --apk # Android app (needs the SDK and NDK)
+bash scripts/build-ios.sh --debug           # iOS app (needs macOS with Xcode)
 cargo test --workspace                      # Rust tests
 cd e2e && npm ci && npx playwright test     # browser and accessibility tests
 ```
