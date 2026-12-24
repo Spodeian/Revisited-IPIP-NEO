@@ -16,9 +16,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 
 ### Removed
 
-- From the website only: the command palette (Ctrl+K), hiding the header, mouse-scroll
-  navigation, up/down arrow navigation, the export text preview, the install button and the
-  time-remaining estimate.
+- From the website only: live results beside the questions on wide screens, mouse-scroll and
+  up/down arrow navigation, the time-remaining estimate, the command palette (Ctrl+K), hover
+  details on the statement and answer buttons, the storage warning banners and diagnostics
+  window, the "Saved", "Undone" and "Redone" indicators, hiding the header, the Escape shortcut
+  from results, the export text preview and the install button.
 
 ### Added
 

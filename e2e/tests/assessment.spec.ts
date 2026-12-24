@@ -129,6 +129,17 @@ test("a shared link shows those results and leaves your own alone", async ({ pag
   await other.close();
 });
 
+test("the skip link's fragment is not read as shared answers", async ({ page }) => {
+  await open(page);
+  await response(page, "Agree").click();
+  await expect.poll(() => saved(page)).toMatch(/"current_focus_idx":\s*1/);
+  await page.getByRole("link", { name: "Skip to main content" }).press("Enter");
+  await expect(page).toHaveURL(/#main-content$/);
+  await page.reload();
+  await expect(response(page, "Agree")).toBeEnabled();
+  await expect(page.getByText("1 of 221 answered")).toBeVisible();
+});
+
 const THEMES = ["light", "dark", "high-contrast-light", "high-contrast-dark"];
 
 for (const path of ["/", "/assessment", "/results", "/about", "/privacy", "/nowhere"]) {

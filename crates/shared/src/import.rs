@@ -3,8 +3,8 @@
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 
 use crate::{
-    QuestionnaireState, decode_responses_from_url_code, import_responses_from_bson,
-    import_responses_from_csv, import_responses_from_json,
+    QuestionnaireState, decode_responses_from_url_code, encode_responses_to_url_code,
+    import_responses_from_bson, import_responses_from_csv, import_responses_from_json,
 };
 
 /// No supported format could be read.
@@ -49,11 +49,21 @@ fn read_backup(state: &mut QuestionnaireState, bytes: &[u8]) -> Option<usize> {
 #[must_use]
 pub fn shared_link(fragment: &str) -> Option<QuestionnaireState> {
     let fragment = fragment.trim_start_matches('#');
-    let code = fragment
+    let mut state = QuestionnaireState::from_embedded_data();
+    let code = match fragment
         .strip_prefix("r=")
         .or_else(|| fragment.strip_prefix("code="))
-        .or_else(|| (!fragment.is_empty() && !fragment.contains('=')).then_some(fragment))?;
-    let mut state = QuestionnaireState::from_embedded_data();
+    {
+        Some(code) => code,
+        // A bare code is as long as a real one. Anything shorter is a page anchor, such as
+        // the skip link's `#main-content`, which would also decode into answers.
+        None if !fragment.contains('=')
+            && fragment.len() >= encode_responses_to_url_code(&state).len() =>
+        {
+            fragment
+        }
+        None => return None,
+    };
     decode_responses_from_url_code(&mut state, code).ok()?;
     state.rebuild_cache();
     Some(state)
@@ -62,7 +72,7 @@ pub fn shared_link(fragment: &str) -> Option<QuestionnaireState> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Response, encode_responses_to_url_code, export_to_compressed_bson};
+    use crate::{Response, export_to_compressed_bson};
     use crate::{export_to_csv, export_to_json};
 
     fn answered() -> QuestionnaireState {
@@ -112,7 +122,7 @@ mod tests {
                 source.current_responses_snapshot()
             );
         }
-        for bad in ["", "#", "#x=1", "#r=!!"] {
+        for bad in ["", "#", "#x=1", "#r=!!", "#main-content"] {
             assert!(shared_link(bad).is_none(), "{bad}");
         }
     }
