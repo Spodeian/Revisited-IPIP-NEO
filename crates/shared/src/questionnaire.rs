@@ -1869,3 +1869,19 @@ fn parse_and_order_raw_questions() -> Vec<Question> {
 }
 
 pub use spodeian_export::parse_csv_line;
+
+#[cfg(test)]
+mod navigation_tests {
+    use super::*;
+
+    #[test]
+    fn navigation_wraps_at_both_ends() {
+        let mut state = QuestionnaireState::default();
+        let last = state.questions.len() - 1;
+        state.current_focus_idx = 0;
+        state.navigate_previous();
+        assert_eq!(state.current_focus_idx, last);
+        state.navigate_next();
+        assert_eq!(state.current_focus_idx, 0);
+    }
+}
