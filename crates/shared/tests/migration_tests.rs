@@ -80,8 +80,8 @@ fn migrates_v1_6_2_versioned_snapshot_from_dedicated_legacy_key() {
     let primary_path = dir.0.join(format!("{STORE_ID}.state.json"));
     assert!(primary_path.exists(), "primary store file written");
     assert!(
-        !legacy_path.exists(),
-        "dedicated legacy file removed after migration"
+        legacy_path.exists(),
+        "dedicated legacy file kept for a rollback"
     );
 
     let (_reopened_store, reopened) = block_on_ready(AppStore::<SavedState>::open_with(
@@ -113,7 +113,7 @@ fn migrates_bare_legacy_app_state_from_eframe_app_key() {
     assert_eq!(resumed.questionnaire.answered_count(), 3);
     assert_eq!(resumed.config.theme, ThemeMode::HighContrastDark);
     assert!(dir.0.join(format!("{STORE_ID}.state.json")).exists());
-    assert!(!legacy_path.exists());
+    assert!(legacy_path.exists());
 }
 
 #[test]
