@@ -35,13 +35,16 @@ fn render(page: &PageDef) -> Result<String, Error> {
     ))
 }
 
-#[allow(clippy::print_stdout, clippy::print_stderr)] // The command's own output.
-fn main() -> ExitCode {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut config = XtaskConfig::new(&root, &SITE, &[]);
+fn config(root: &Path) -> XtaskConfig<'_> {
+    let mut config = XtaskConfig::new(root, &SITE, &[]);
     // A plain stylesheet: there is no Sass step.
-    config.css_path = config.root.join("public/kit.css");
-    match main_with(&config, render) {
+    config.css_path = root.join("public/kit.css");
+    config
+}
+
+#[allow(clippy::print_stdout, clippy::print_stderr)] // The command's own output.
+fn report(result: Result<String, Error>) -> ExitCode {
+    match result {
         Ok(message) => {
             println!("{message}");
             ExitCode::SUCCESS
@@ -51,6 +54,11 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn main() -> ExitCode {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    report(main_with(&config(&root), render))
 }
 
 #[cfg(test)]
@@ -73,5 +81,21 @@ mod tests {
             assert!(html.contains("<h1"), "{}", page.path);
             assert!(html.contains(page.description), "{}", page.path);
         }
+    }
+
+    #[test]
+    fn the_config_points_at_the_plain_stylesheet() {
+        let root = Path::new("repo");
+        assert_eq!(config(root).css_path, root.join("public/kit.css"));
+    }
+
+    #[test]
+    fn a_failed_command_exits_with_failure() {
+        let code = |result| format!("{:?}", report(result));
+        assert_eq!(code(Ok(String::new())), format!("{:?}", ExitCode::SUCCESS));
+        assert_eq!(
+            code(Err(std::io::Error::other("no").into())),
+            format!("{:?}", ExitCode::FAILURE)
+        );
     }
 }
