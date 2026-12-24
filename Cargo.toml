@@ -55,17 +55,17 @@ shared = { path = "crates/shared" }
 app = { path = "crates/app" }
 winit = { version = "0.30", default-features = false }
 android-activity = { version = "0.6", default-features = false, features = ["native-activity"] }
-spodeian-cache = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^2.0.0" }
-spodeian-tokens = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^2.0.0" }
-spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^2.0.0" }
-spodeian-export = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^3.0.0" }
-spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^0.3.0" }
-spodeian-web-utils = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^2.0.0" }
-spodeian-site = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "0.4.0" }
-spodeian-leptos-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0" }
+spodeian-cache = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^2.0.0" }
+spodeian-tokens = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^2.0.0" }
+spodeian-telemetry = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^2.0.0" }
+spodeian-export = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^3.0.0" }
+spodeian-persist = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^0.3.1" }
+spodeian-web-utils = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^2.0.1" }
+spodeian-site = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^0.4.1" }
+spodeian-leptos-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1" }
 leptos = "0.8"
 web = { path = "crates/web" }
-spodeian-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.0", version = "^2.0.0" }
+spodeian-ui = { git = "https://github.com/Spodeian/spodeian-core", tag = "v6.0.1", version = "^2.0.0" }
 criterion = "0.5"
 
 

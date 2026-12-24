@@ -355,7 +355,7 @@ fn YourData(session: Session) -> impl IntoView {
                 >
                     <p>"Clear all answers and start again from the first item?"</p>
                     <button type="button" on:click=move |_| {
-                        session.edit(AppState::reset_questionnaire);
+                        session.reset();
                         confirming.set(false);
                     }>"Yes, clear them"</button>
                     <button type="button" on:click=move |_| confirming.set(false)>"Keep them"</button>
