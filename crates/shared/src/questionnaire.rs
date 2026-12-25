@@ -1365,8 +1365,14 @@ impl QuestionnaireState {
         // Remove from pending queue if present
         self.pending_queue.retain(|&idx| idx != question_idx);
 
-        // Auto-advance to the next pending question if any remain
-        if let Some(&next_idx) = self.pending_queue.front() {
+        // Move on from the answered question: the next pending one after it, wrapping round.
+        // The queue's front would jump back over every skip after an earlier item is answered.
+        if let Some(next_idx) = self
+            .pending_queue
+            .iter()
+            .copied()
+            .min_by_key(|&idx| (idx < question_idx, idx))
+        {
             self.current_focus_idx = next_idx;
         } else {
             // All answered! Auto-reveal results
