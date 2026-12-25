@@ -376,3 +376,32 @@ fn every_construct_score_matches_the_recorded_engine() {
         }
     }
 }
+
+#[test]
+fn answering_after_going_back_moves_to_the_following_question() {
+    let mut state = shared::QuestionnaireState::from_embedded_data();
+    for i in 0..5 {
+        state.answer_question(i, Response::Agree);
+    }
+    for _ in 0..30 {
+        state.skip_current();
+    }
+    for _ in 0..30 {
+        state.navigate_previous();
+    }
+    assert_eq!(state.current_focus_idx, 5);
+
+    state.answer_question(5, Response::Agree);
+    assert_eq!(state.current_focus_idx, 6);
+
+    // Changing an answer through "Clear answer" moves on from there too.
+    state.navigate_previous();
+    state.clear_response(5);
+    state.answer_question(5, Response::Disagree);
+    assert_eq!(state.current_focus_idx, 6);
+
+    // After the last question, the earliest one still unanswered comes next.
+    let last = state.total_questions() - 1;
+    state.answer_question(last, Response::Neutral);
+    assert_eq!(state.current_focus_idx, 6);
+}

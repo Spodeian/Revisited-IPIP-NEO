@@ -11,6 +11,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 
 ### Fixed
 
+- Answering a question you had gone back to now moves on to the next unanswered one after it,
+  instead of jumping ahead past everything you had skipped.
 - "Reset the assessment" on the website also removes the old copies of your answers that an
   upgrade keeps in the browser.
 
