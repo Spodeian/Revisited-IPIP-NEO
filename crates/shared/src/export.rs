@@ -29,7 +29,7 @@ pub struct FullAssessmentReport {
     pub total_questions: usize,
     /// Number of questions answered.
     pub answered_questions: usize,
-    /// Share of the inventory answered, from 0 to 100.
+    /// Share of the active set of items answered, from 0 to 100.
     pub completion_percentage: f32,
     /// Whether the assessment is complete.
     pub is_completed: bool,
@@ -221,7 +221,7 @@ pub struct ShareableSummaryReport {
     pub active_total_questions: usize,
     /// Number of questions answered.
     pub answered_questions: usize,
-    /// Share answered, from 0 to 100.
+    /// Share of the active set of items answered, from 0 to 100.
     pub completion_percentage: f32,
     /// Whether the assessment is complete.
     pub is_completed: bool,
