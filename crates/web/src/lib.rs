@@ -1,3 +1,5 @@
+#![deny(missing_docs)]
+
 //! The site's views: the same on the server and in the browser.
 // As in `spodeian-leptos-ui`: `view!` always uses what a component returns.
 #![allow(clippy::must_use_candidate)]
@@ -17,7 +19,10 @@ use spodeian_leptos_ui::site::{PageMeta, SiteShell};
 
 /// The page at `path`; a trailing slash is ignored.
 #[component]
-pub fn App(path: String) -> impl IntoView {
+pub fn App(
+    /// The request path of the page to render.
+    path: String,
+) -> impl IntoView {
     let trimmed = path.trim_end_matches('/');
     let path = if trimmed.is_empty() { "/" } else { trimmed };
     let page = SITE

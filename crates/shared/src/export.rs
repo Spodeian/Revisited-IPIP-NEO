@@ -19,49 +19,82 @@ const fn default_schema_version() -> u32 {
 /// Shared non-clinical limitations disclaimer embedded in shareable and printable reports.
 pub const NON_CLINICAL_LIMITATIONS_NOTICE: &str = "Educational and self-reflection tool based on the Revisited IPIP-NEO (TGA) taxonomy (DOI: 10.1177/08902070251352590). Normalized [-1.0, 1.0] scores, scale SEs, and theoretical Gaussian percentile estimates are uncalibrated research indicators, not clinical diagnoses, medical assessments, or employment selection instruments.";
 
+/// Everything about one assessment, including each item's answer.
 #[derive(Serialize, Deserialize)]
 pub struct FullAssessmentReport {
+    /// Version of this report format; reads as 1 when absent.
     #[serde(default = "default_schema_version")]
     pub schema_version: u32,
+    /// Number of questions in the inventory.
     pub total_questions: usize,
+    /// Number of questions answered.
     pub answered_questions: usize,
+    /// Share of the inventory answered, from 0 to 100.
     pub completion_percentage: f32,
+    /// Whether the assessment is complete.
     pub is_completed: bool,
+    /// Meta-trait results.
     pub meta_traits: Vec<ConstructReport>,
+    /// Trait results.
     pub traits: Vec<ConstructReport>,
+    /// Facet results.
     pub facets: Vec<ConstructReport>,
+    /// Every item with its answer.
     pub item_responses: Vec<ItemResponseReport>,
 }
 
+/// Result for one construct.
 #[derive(Serialize, Deserialize)]
 pub struct ConstructReport {
+    /// Which level it belongs to: `Meta-Trait`, `Trait` or `Facet`.
     pub level: String,
+    /// Display name of the construct.
     pub name: String,
+    /// Label of the score's tier, if there is one.
     pub tier: Option<String>,
+    /// Score normalised to [-1, 1], if there is one.
     pub normalized_score: Option<f32>,
+    /// Standard error of the score, if there is one.
     pub standard_error: Option<f32>,
+    /// Unnormalised weighted sum of the answers.
     pub raw_score: f32,
+    /// Sum of the absolute weights of the answered items.
     pub abs_weight: f32,
+    /// Number of its items answered.
     pub answered_items: usize,
+    /// Number of items that load on it.
     pub total_items: usize,
 }
 
+/// One item and the answer given.
 #[derive(Serialize, Deserialize)]
 pub struct ItemResponseReport {
+    /// Number of the question.
     pub question_number: usize,
+    /// Short label of the item.
     pub label: String,
+    /// Wording of the item.
     pub text: String,
+    /// Meta-trait the item loads on.
     pub meta_trait: String,
+    /// Weight of that loading.
     pub meta_trait_weight: f32,
+    /// Trait the item loads on.
     pub r#trait: String,
+    /// Weight of that loading.
     pub trait_weight: f32,
+    /// Facet the item loads on.
     pub facet: String,
+    /// Weight of that loading.
     pub facet_weight: f32,
+    /// Label of the chosen answer; `None` if unanswered.
     pub response_label: Option<String>,
+    /// Numeric value of the chosen answer; `None` if unanswered.
     pub response_score: Option<f32>,
 }
 
 impl FullAssessmentReport {
+    /// Builds the full report from the current answers.
     #[must_use]
     pub fn from_state(state: &QuestionnaireState) -> Self {
         let meta_traits = MetaTrait::ALL
@@ -153,14 +186,23 @@ impl FullAssessmentReport {
 /// Shareable construct summary without any item-level raw response leakage.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct ShareableConstructSummary {
+    /// Which level it belongs to: `Meta-Trait`, `Trait` or `Facet`.
     pub level: String,
+    /// Display name of the construct.
     pub name: String,
+    /// Label of the score's tier, if there is one.
     pub tier: Option<String>,
+    /// Score normalised to [-1, 1], if there is one.
     pub normalized_score: Option<f32>,
+    /// Standard error of the score, if there is one.
     pub standard_error: Option<f32>,
+    /// Estimated percentile against the theoretical norms, if there is a score.
     pub percentile_estimate: Option<f32>,
+    /// Plain-language description of the result, if there is one.
     pub narrative: Option<String>,
+    /// Number of its items answered.
     pub answered_items: usize,
+    /// Number of items that load on it.
     pub total_items: usize,
 }
 
@@ -168,18 +210,30 @@ pub struct ShareableConstructSummary {
 /// narratives while omitting raw `item_responses`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct ShareableSummaryReport {
+    /// Version of this report format; reads as 1 when absent.
     #[serde(default = "default_schema_version")]
     pub schema_version: u32,
+    /// Administration mode the answers were given in.
     pub admin_mode: AdministrationMode,
+    /// Number of questions in the inventory.
     pub total_questions: usize,
+    /// Number of questions in the active set for that mode.
     pub active_total_questions: usize,
+    /// Number of questions answered.
     pub answered_questions: usize,
+    /// Share answered, from 0 to 100.
     pub completion_percentage: f32,
+    /// Whether the assessment is complete.
     pub is_completed: bool,
+    /// Name of the norm set used for the percentiles.
     pub norm_set_name: String,
+    /// Meta-trait results.
     pub meta_traits: Vec<ShareableConstructSummary>,
+    /// Trait results.
     pub traits: Vec<ShareableConstructSummary>,
+    /// Facet results.
     pub facets: Vec<ShareableConstructSummary>,
+    /// Statement of what the scores do and do not mean.
     pub limitations_notice: String,
 }
 
@@ -255,6 +309,7 @@ pub fn export_shareable_summary_json(state: &QuestionnaireState) -> String {
     spodeian_export::export_to_json(&summary).unwrap_or_else(|_| "{}".to_string())
 }
 
+/// Exports construct scores followed by every item response as CSV.
 #[must_use]
 pub fn export_to_csv(state: &QuestionnaireState) -> String {
     let mut out = String::new();
@@ -331,6 +386,7 @@ fn tier_color_hex(tier_label: &str) -> &'static str {
     }
 }
 
+/// Exports the meta-trait, trait and facet results as a standalone SVG chart.
 #[must_use]
 pub fn export_to_svg(state: &QuestionnaireState) -> String {
     let report = FullAssessmentReport::from_state(state);
@@ -510,6 +566,7 @@ fn escape_html(input: &str) -> String {
     out
 }
 
+/// Exports the results as a self-contained HTML page for printing.
 #[must_use]
 pub fn export_to_printable_html(state: &QuestionnaireState) -> String {
     let report = FullAssessmentReport::from_state(state);
