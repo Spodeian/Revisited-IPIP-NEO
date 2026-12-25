@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Sema
 
 ## [Unreleased]
 
+### Documentation
+
+- Every public item in the `shared` and `web` libraries is documented, and `missing_docs` is now an error in both.
+
 ### Fixed
 
 - "Reset the assessment" on the website also removes the old copies of your answers that an

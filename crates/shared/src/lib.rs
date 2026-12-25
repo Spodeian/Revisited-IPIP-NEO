@@ -1,3 +1,5 @@
+#![deny(missing_docs)]
+
 //! Shared business logic and domain psychometric models for Revisited IPIP-NEO.
 
 use serde::{Deserialize, Serialize};
@@ -25,7 +27,9 @@ pub use spodeian_tokens::ThemeMode;
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(default)]
 pub struct AppConfig {
+    /// Colour theme of the interface.
     pub theme: ThemeMode,
+    /// Whether the dyslexia-friendly typeface is in use.
     #[serde(default)]
     pub dyslexia_friendly: bool,
 }
@@ -42,10 +46,15 @@ impl Default for AppConfig {
 /// Compact summary of a single construct's score captured in a saved profile snapshot.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct SnapshotConstructScore {
+    /// Numeric id of the construct within its level.
     pub id: u8,
+    /// Display name of the construct.
     pub name: String,
+    /// Score normalised to [-1, 1]; `None` when there was none.
     pub normalized_score: Option<f32>,
+    /// Standard error of the score; `None` when there was none.
     pub standard_error: Option<f32>,
+    /// Label of the score's tier; `None` when there was none.
     pub tier_label: Option<String>,
 }
 
@@ -55,17 +64,27 @@ pub const MAX_PROFILE_HISTORY: usize = 50;
 /// Longitudinal profile snapshot stored in `AppState::profile_history`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct SavedProfileSnapshot {
+    /// Identifier of the snapshot.
     pub id: String,
+    /// Name the user gave the snapshot.
     pub label: String,
+    /// When it was taken, as display text supplied by the caller.
     pub timestamp_label: String,
+    /// Number of questions answered at the time.
     pub answered_questions: usize,
+    /// Number of questions in the active set at the time.
     pub total_questions: usize,
+    /// Administration mode the answers were given in.
     pub admin_mode: questionnaire::AdministrationMode,
+    /// The answers encoded as a URL code.
     pub url_code: String,
+    /// Meta-trait scores at the time.
     #[serde(default)]
     pub meta_scores: Vec<SnapshotConstructScore>,
+    /// Trait scores at the time.
     #[serde(default)]
     pub trait_scores: Vec<SnapshotConstructScore>,
+    /// Facet scores at the time.
     #[serde(default)]
     pub facet_scores: Vec<SnapshotConstructScore>,
 }
@@ -74,10 +93,13 @@ pub struct SavedProfileSnapshot {
 /// and longitudinal assessment snapshots.
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 pub struct AppState {
+    /// User preferences.
     #[serde(default)]
     pub config: AppConfig,
+    /// Answers and progress of the current assessment.
     #[serde(default)]
     pub questionnaire: QuestionnaireState,
+    /// Saved snapshots, oldest first.
     #[serde(default)]
     pub profile_history: Vec<SavedProfileSnapshot>,
 }

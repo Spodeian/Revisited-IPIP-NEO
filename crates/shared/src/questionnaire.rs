@@ -21,20 +21,27 @@ use std::fmt;
 
 /// Embed source CSV datasets at compile time.
 pub const DISTILLED_KEY_CSV: &str = include_str!("../../../Distilled Key.csv");
+/// The optimised scoring key, embedded as CSV.
 pub const OPTIMIZED_KEYS_CSV: &str = include_str!("../../../Optimized_Keys.csv");
 
 /// Continuous response options mapped into range [-1.0, 1.0].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[repr(i8)]
 pub enum Response {
+    /// Strongly disagree, stored as -2.
     StronglyDisagree = -2,
+    /// Disagree, stored as -1.
     Disagree = -1,
+    /// Neither agree nor disagree, stored as 0.
     Neutral = 0,
+    /// Agree, stored as 1.
     Agree = 1,
+    /// Strongly agree, stored as 2.
     StronglyAgree = 2,
 }
 
 impl Response {
+    /// The answer's score, from -1.0 to 1.0 in steps of 0.5.
     #[inline]
     #[must_use]
     pub const fn to_score(self) -> f32 {
@@ -47,6 +54,7 @@ impl Response {
         }
     }
 
+    /// Text shown for this answer.
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
@@ -58,6 +66,7 @@ impl Response {
         }
     }
 
+    /// Keyboard key that selects this answer, `1` to `5`.
     #[must_use]
     pub const fn shortcut(self) -> &'static str {
         match self {
@@ -70,40 +79,72 @@ impl Response {
     }
 }
 
+/// A psychometric construct that items load on: a facet, trait or meta-trait.
 pub trait Aspect: Copy + Eq + std::hash::Hash + fmt::Debug + 'static {
+    /// Name shown to the user.
     fn display_name(&self) -> &'static str;
+    /// One-sentence description shown to the user.
     fn description(&self) -> &'static str;
 }
 
+/// One of the 28 primary facets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, PartialOrd, Ord)]
 pub enum Facet {
+    /// The Anxiety facet.
     Anxiety,
+    /// The Gregariousness facet.
     Gregariousness,
+    /// The Trust facet.
     Trust,
+    /// The Self-Efficacy facet.
     SelfEfficacy,
+    /// The Anger facet.
     Anger,
+    /// The Fairness facet.
     Fairness,
+    /// The Orderliness facet.
     Orderliness,
+    /// The Dominance facet.
     Dominance,
+    /// The Emotionality facet.
     Emotionality,
+    /// The Adventurousness facet.
     Adventurousness,
+    /// The Determination facet.
     Determination,
+    /// The Excitement-Seeking facet.
     ExcitementSeeking,
+    /// The Intellect facet.
     Intellect,
+    /// The Attention-Seeking facet.
     AttentionSeeking,
+    /// The Cheerfulness facet.
     Cheerfulness,
+    /// The Liberalism facet.
     Liberalism,
+    /// The Artistic Interests facet.
     ArtisticInterests,
+    /// The Empathy facet.
     Empathy,
+    /// The Work Ethic facet.
     WorkEthic,
+    /// The Cautiousness facet.
     Cautiousness,
+    /// The Manipulativeness facet.
     Manipulativeness,
+    /// The Humility facet.
     Humility,
+    /// The Introspection facet.
     Introspection,
+    /// The Honesty facet.
     Honesty,
+    /// The Immoderation facet.
     Immoderation,
+    /// The Self-Discipline facet.
     SelfDiscipline,
+    /// The Recklessness facet.
     Recklessness,
+    /// The Calmness facet.
     Calmness,
 }
 
@@ -243,6 +284,7 @@ fn matches_ci(input: &str, pattern: &str) -> bool {
 }
 
 impl Facet {
+    /// Every facet.
     pub const ALL: [Facet; 28] = [
         Facet::Anxiety,
         Facet::Gregariousness,
@@ -274,6 +316,7 @@ impl Facet {
         Facet::Calmness,
     ];
 
+    /// Finds the facet whose name appears anywhere in `s`, ignoring ASCII case.
     #[must_use]
     pub fn parse(s: &str) -> Option<Self> {
         let trimmed = s.trim();
@@ -356,6 +399,7 @@ impl Facet {
         }
     }
 
+    /// The trait this facet belongs to.
     #[must_use]
     pub const fn parent_trait(&self) -> Trait {
         match self {
@@ -388,13 +432,20 @@ impl Facet {
     }
 }
 
+/// One of the six higher-order traits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, PartialOrd, Ord)]
 pub enum Trait {
+    /// The Neuroticism trait.
     Neuroticism,
+    /// The Sociability trait.
     Sociability,
+    /// The Conscientiousness trait.
     Conscientiousness,
+    /// The Integrity trait.
     Integrity,
+    /// The Openness to Experience trait.
     OpennessToExperience,
+    /// The Impulsivity trait.
     Impulsivity,
 }
 
@@ -435,6 +486,7 @@ impl Aspect for Trait {
 }
 
 impl Trait {
+    /// Every trait.
     pub const ALL: [Trait; 6] = [
         Trait::Neuroticism,
         Trait::Sociability,
@@ -444,6 +496,8 @@ impl Trait {
         Trait::Impulsivity,
     ];
 
+    /// Finds the trait whose name appears anywhere in `s`, ignoring ASCII case; Openness matches on
+    /// `openness`.
     #[must_use]
     pub fn parse(s: &str) -> Option<Self> {
         let trimmed = s.trim();
@@ -464,6 +518,7 @@ impl Trait {
         }
     }
 
+    /// The meta-trait this trait belongs to.
     #[must_use]
     pub const fn parent_meta_trait(&self) -> MetaTrait {
         match self {
@@ -473,6 +528,7 @@ impl Trait {
         }
     }
 
+    /// The facets that belong to this trait.
     #[must_use]
     pub fn child_facets(&self) -> Vec<Facet> {
         Facet::ALL
@@ -483,10 +539,14 @@ impl Trait {
     }
 }
 
+/// One of the three broadest dimensions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, PartialOrd, Ord)]
 pub enum MetaTrait {
+    /// Neuroticism and Conscientiousness.
     Stability,
+    /// Sociability and Openness to Experience.
     Plasticity,
+    /// Integrity and Impulsivity.
     Disinhibition,
 }
 
@@ -515,12 +575,14 @@ impl Aspect for MetaTrait {
 }
 
 impl MetaTrait {
+    /// Every meta-trait.
     pub const ALL: [MetaTrait; 3] = [
         MetaTrait::Stability,
         MetaTrait::Plasticity,
         MetaTrait::Disinhibition,
     ];
 
+    /// Finds the meta-trait whose name appears anywhere in `s`, ignoring ASCII case.
     #[must_use]
     pub fn parse(s: &str) -> Option<Self> {
         let trimmed = s.trim();
@@ -535,6 +597,7 @@ impl MetaTrait {
         }
     }
 
+    /// The traits that belong to this meta-trait.
     #[must_use]
     pub fn child_traits(&self) -> Vec<Trait> {
         Trait::ALL
@@ -545,16 +608,23 @@ impl MetaTrait {
     }
 }
 
+/// Which of five bands a normalised score falls in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ScoreTier {
+    /// Below -0.6.
     VeryLow,
+    /// From -0.6 to below -0.2.
     Low,
+    /// From -0.2 to 0.2 inclusive.
     Average,
+    /// Above 0.2, up to 0.6 inclusive.
     High,
+    /// Above 0.6.
     VeryHigh,
 }
 
 impl ScoreTier {
+    /// The band a normalised score falls in.
     #[must_use]
     pub fn from_score(score: f32) -> Self {
         if score < -0.6 {
@@ -570,6 +640,7 @@ impl ScoreTier {
         }
     }
 
+    /// Display name of the band.
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
@@ -585,7 +656,9 @@ impl ScoreTier {
 /// Mean and standard deviation reference parameters on the normalized [-1.0, 1.0] scale.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct NormParameters {
+    /// Mean of the reference population.
     pub mean: f32,
+    /// Standard deviation of the reference population.
     pub sd: f32,
 }
 
@@ -606,10 +679,15 @@ impl NormParameters {
 /// Complete set of population norming parameters for Meta-Traits, Traits, and Facets.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NormSet {
+    /// Name of the norm set.
     pub name: String,
+    /// What the norms are based on.
     pub description: String,
+    /// Reference values for each meta-trait.
     pub meta_traits: HashMap<MetaTrait, NormParameters>,
+    /// Reference values for each trait.
     pub traits: HashMap<Trait, NormParameters>,
+    /// Reference values for each facet.
     pub facets: HashMap<Facet, NormParameters>,
 }
 
@@ -813,47 +891,69 @@ fn erf_approx(x: f64) -> f64 {
     sign * y
 }
 
+/// A construct an item loads on, with the strength of the loading.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct ScoreWeight<T: Aspect> {
+    /// The construct.
     pub category: T,
+    /// Signed weight; negative means the item is reverse-keyed.
     pub weight: f32,
 }
 
 impl<T: Aspect> ScoreWeight<T> {
+    /// Creates a loading.
     pub const fn new(category: T, weight: f32) -> Self {
         Self { category, weight }
     }
 }
 
+/// One item of the inventory and the answer to it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Question {
+    /// Number of the question.
     pub id: usize,
+    /// Short label of the item.
     pub label: String,
+    /// Wording of the item.
     pub text: String,
+    /// Facet loading.
     pub facet: ScoreWeight<Facet>,
+    /// Trait loading.
     pub r#trait: ScoreWeight<Trait>,
+    /// Meta-trait loading.
     pub meta_trait: ScoreWeight<MetaTrait>,
+    /// The user's answer, if any.
     pub response: Option<Response>,
 }
 
+/// Running totals from which one construct's score is computed.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 pub struct ScoreAccumulator {
+    /// Sum of answer score times weight.
     pub raw_score: f32,
+    /// Sum of absolute weights of the answered items.
     pub total_abs_weight: f32,
+    /// Sum of squared weights of the answered items.
     pub total_sq_weight: f32,
+    /// Sum of absolute weights of all items that load on the construct.
     pub max_possible_abs_weight: f32,
+    /// Sum of squared weights of all items that load on the construct.
     pub max_possible_sq_weight: f32,
+    /// Number of items answered.
     pub answered_count: usize,
+    /// Number of items that load on the construct.
     pub total_items: usize,
 }
 
 impl ScoreAccumulator {
+    /// Counts an item that loads on the construct with `weight`, answered or not.
     pub fn add_item_capacity(&mut self, weight: f32) {
         self.max_possible_abs_weight += weight.abs();
         self.max_possible_sq_weight += weight * weight;
         self.total_items += 1;
     }
 
+    /// Adds an answer to the totals.
     pub fn record_response(&mut self, score: f32, weight: f32) {
         self.raw_score += score * weight;
         self.total_abs_weight += weight.abs();
@@ -861,6 +961,7 @@ impl ScoreAccumulator {
         self.answered_count += 1;
     }
 
+    /// Takes back an answer previously added with the same `score` and `weight`.
     pub fn remove_response(&mut self, score: f32, weight: f32) {
         self.raw_score -= score * weight;
         self.total_abs_weight -= weight.abs();
@@ -868,6 +969,7 @@ impl ScoreAccumulator {
         self.answered_count = self.answered_count.saturating_sub(1);
     }
 
+    /// Weighted mean answer in [-1, 1]; `None` before any answer.
     #[must_use]
     pub fn normalized_score(&self) -> Option<f32> {
         if self.total_abs_weight == 0.0 {
@@ -891,6 +993,7 @@ impl ScoreAccumulator {
         }
     }
 
+    /// Band of the normalised score; `None` before any answer.
     pub fn tier(&self) -> Option<ScoreTier> {
         self.normalized_score().map(ScoreTier::from_score)
     }
@@ -925,27 +1028,41 @@ impl ScoreAccumulator {
 pub enum HistoryAction {
     /// Single question answer change or clear.
     AnswerChange {
+        /// Question that changed.
         question_idx: usize,
+        /// Its answer before.
         old_response: Option<Response>,
+        /// Its answer after.
         new_response: Option<Response>,
+        /// Focused question before.
         old_focus_idx: usize,
+        /// Focused question after.
         new_focus_idx: usize,
     },
     /// Bulk state change (e.g. shared link loaded, reset, import, or batch compaction).
     StateSnapshot {
+        /// Every answer before the change.
         old_responses: Vec<Option<Response>>,
+        /// Every answer after the change.
         new_responses: Vec<Option<Response>>,
+        /// Whether results were shown before.
         old_show_results: bool,
+        /// Whether results were shown after.
         new_show_results: bool,
+        /// Focused question before.
         old_focus_idx: usize,
+        /// Focused question after.
         new_focus_idx: usize,
+        /// Description of the change.
         label: String,
     },
 }
 
+/// The whole questionnaire: items, answers, scores and history.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct QuestionnaireState {
+    /// Every item, in administration order.
     pub questions: Vec<Question>,
     /// Queue of question indices (into `questions`) remaining to be answered.
     pub pending_queue: VecDeque<usize>,
@@ -958,8 +1075,10 @@ pub struct QuestionnaireState {
     /// Cached score accumulators.
     #[serde(skip)]
     pub facet_acc: HashMap<Facet, ScoreAccumulator>,
+    /// Cached trait score totals.
     #[serde(skip)]
     pub trait_acc: HashMap<Trait, ScoreAccumulator>,
+    /// Cached meta-trait score totals.
     #[serde(skip)]
     pub meta_trait_acc: HashMap<MetaTrait, ScoreAccumulator>,
     /// Undo history stack storing actions.
