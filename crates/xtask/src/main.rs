@@ -26,6 +26,7 @@ const HEAD: &str = "<link rel=\"stylesheet\" href=\"/kit.css\">\
     hydrate();\
     </script>";
 
+/// Renders the whole `App` for the page's path.
 fn render(page: &PageDef) -> Result<String, Error> {
     let path = page.path.to_string();
     Ok(render_document(
@@ -35,6 +36,7 @@ fn render(page: &PageDef) -> Result<String, Error> {
     ))
 }
 
+/// The build settings, using the hand-written `public/kit.css`.
 fn config(root: &Path) -> XtaskConfig<'_> {
     let mut config = XtaskConfig::new(root, &SITE, &[]);
     // A plain stylesheet: there is no Sass step.
@@ -42,6 +44,7 @@ fn config(root: &Path) -> XtaskConfig<'_> {
     config
 }
 
+/// Prints the outcome and turns it into the exit code.
 #[allow(clippy::print_stdout, clippy::print_stderr)] // The command's own output.
 fn report(result: Result<String, Error>) -> ExitCode {
     match result {
