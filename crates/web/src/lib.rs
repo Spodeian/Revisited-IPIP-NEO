@@ -11,7 +11,9 @@ compile_error!("`ssr` and `hydrate` are different builds; enable one");
 
 mod browser;
 mod pages;
+mod palette;
 mod session;
+mod storage;
 
 use leptos::prelude::*;
 use shared::SITE;

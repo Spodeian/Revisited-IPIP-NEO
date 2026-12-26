@@ -2,16 +2,13 @@ use leptos::ev;
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
 use leptos::web_sys::Element;
-use shared::{
-    AdministrationMode, AppState, QuestionnaireState, Response, export_to_compressed_bson,
-    import_backup,
-};
-use spodeian_persist::{
-    query_storage_diagnostics, request_persistent_storage, trigger_binary_download,
-};
+use shared::{AdministrationMode, AppState, QuestionnaireState, Response, import_backup};
 
 use crate::browser;
+use crate::pages::results::LiveResults;
+use crate::palette::Palette;
 use crate::session::{Session, Status};
+use crate::storage::{Diagnostics, InstallButton, StorageBanner, use_diagnostics};
 
 const RESPONSES: [Response; 5] = [
     Response::StronglyDisagree,
@@ -49,10 +46,43 @@ fn focus(q: &QuestionnaireState) -> Focus {
 }
 
 fn answer(session: Session, response: Response) {
+    if session.locked() {
+        return;
+    }
+    session.answered_at.update(|at| {
+        at.push(browser::now_ms());
+        if at.len() > 25 {
+            at.remove(0);
+        }
+    });
     session.edit(|s| {
         s.questionnaire
             .answer_question(s.questionnaire.current_focus_idx, response);
     });
+}
+
+/// How long the rest will take at the pace of the latest answers, once there are three.
+fn time_remaining(answered_at: &[f64], unanswered: usize) -> Option<String> {
+    let (first, last) = (answered_at.first()?, answered_at.last()?);
+    let elapsed = (last - first) / 1000.0;
+    if unanswered == 0 || answered_at.len() < 3 || elapsed <= 0.5 {
+        return None;
+    }
+    let per_item = (elapsed / (answered_at.len() - 1) as f64).clamp(1.0, 30.0);
+    let seconds = (unanswered as f64 * per_item).round() as u64;
+    Some(match seconds / 60 {
+        0 => format!("~{seconds}s"),
+        minutes => format!("~{minutes}m {}s", seconds % 60),
+    })
+}
+
+/// What each answer counts for, as its hover text.
+fn hint(response: Response, key: u8) -> String {
+    format!(
+        "{} ({:+.1} points). Press {key}",
+        response.label(),
+        response.to_score()
+    )
 }
 
 fn clear(session: Session) {
@@ -66,29 +96,43 @@ fn step(session: Session, change: fn(&mut QuestionnaireState)) {
     session.edit(|s| change(&mut s.questionnaire));
 }
 
-fn undo(q: &mut QuestionnaireState) {
-    q.undo();
+fn undo(session: Session) {
+    if !session.locked() && session.state.with_untracked(|s| s.questionnaire.can_undo()) {
+        session.edit(|s| {
+            s.questionnaire.undo();
+        });
+        session.announce("Undone");
+    }
 }
 
-fn redo(q: &mut QuestionnaireState) {
-    q.redo();
+fn redo(session: Session) {
+    if !session.locked() && session.state.with_untracked(|s| s.questionnaire.can_redo()) {
+        session.edit(|s| {
+            s.questionnaire.redo();
+        });
+        session.announce("Redone");
+    }
 }
 
 fn on_key(session: Session, event: &ev::KeyboardEvent) {
-    // Typing in a field or pressing a button's own keys is not a shortcut.
+    // Typing in a field, or keys pressed in a dialog, are not shortcuts.
+    // The live results panel keeps the arrow keys for scrolling.
     let in_field = event
         .target()
         .and_then(|t| t.dyn_into::<Element>().ok())
-        .is_some_and(|e| matches!(e.tag_name().as_str(), "INPUT" | "TEXTAREA" | "SELECT"));
-    if in_field || event.alt_key() {
+        .is_some_and(|e| {
+            matches!(e.tag_name().as_str(), "INPUT" | "TEXTAREA" | "SELECT")
+                || matches!(e.closest(".live"), Ok(Some(_)))
+        });
+    if in_field || event.alt_key() || browser::dialog_open() {
         return;
     }
     let command = event.ctrl_key() || event.meta_key();
     let shift = event.shift_key();
     match event.key().as_str() {
-        "z" if command && !shift => step(session, undo),
-        "y" if command => step(session, redo),
-        "Z" | "z" if command && shift => step(session, redo),
+        "z" if command && !shift => undo(session),
+        "y" if command => redo(session),
+        "Z" | "z" if command && shift => redo(session),
         _ if command => return,
         key @ ("1" | "2" | "3" | "4" | "5") => {
             if let Some(response) = key.parse::<usize>().ok().and_then(|n| RESPONSES.get(n - 1)) {
@@ -96,10 +140,14 @@ fn on_key(session: Session, event: &ev::KeyboardEvent) {
             }
         }
         "Delete" | "Backspace" => clear(session),
-        "ArrowLeft" if shift => step(session, QuestionnaireState::navigate_previous_unanswered),
-        "ArrowLeft" => step(session, QuestionnaireState::navigate_previous),
-        "ArrowRight" if shift => step(session, QuestionnaireState::navigate_next_unanswered),
-        "ArrowRight" => step(session, QuestionnaireState::skip_current),
+        "ArrowLeft" | "ArrowUp" if shift => {
+            step(session, QuestionnaireState::navigate_previous_unanswered);
+        }
+        "ArrowLeft" | "ArrowUp" => step(session, QuestionnaireState::navigate_previous),
+        "ArrowRight" | "ArrowDown" if shift => {
+            step(session, QuestionnaireState::navigate_next_unanswered);
+        }
+        "ArrowRight" | "ArrowDown" => step(session, QuestionnaireState::skip_current),
         _ => return,
     }
     event.prevent_default();
@@ -110,9 +158,45 @@ pub fn Assessment() -> impl IntoView {
     let session = Session::start();
     let now = Memo::new(move |_| session.state.with(|s| focus(&s.questionnaire)));
     let stalled = RwSignal::new(false);
+    let diagnostics = use_diagnostics();
+    let headerless = RwSignal::new(false);
+    let live = RwSignal::new(false);
+    let scroll = StoredValue::new((0.0_f64, 0.0_f64));
+    let on_wheel = move |event: ev::WheelEvent| {
+        if !browser::roomy() {
+            return;
+        }
+        event.prevent_default();
+        // A mouse in line mode reports about 3 per notch; a touchpad, many small pixel steps.
+        let delta = event.delta_y() * if event.delta_mode() == 1 { 16.0 } else { 1.0 };
+        let (mut travelled, mut last) = scroll.get_value();
+        let now = browser::now_ms();
+        if now - last > 350.0 {
+            travelled += delta;
+            if travelled.abs() > 40.0 {
+                step(
+                    session,
+                    if travelled > 0.0 {
+                        QuestionnaireState::skip_current
+                    } else {
+                        QuestionnaireState::navigate_previous
+                    },
+                );
+                (travelled, last) = (0.0, now);
+            }
+        }
+        scroll.set_value((travelled, last));
+    };
+    let remaining = move || {
+        session
+            .answered_at
+            .with(|at| now.with(|f| time_remaining(at, f.total.saturating_sub(f.answered))))
+    };
     Effect::new(move |_| {
         let keys = window_event_listener(ev::keydown, move |e| on_key(session, &e));
         on_cleanup(move || keys.remove());
+        let fragment = browser::fragment();
+        browser::reveal(fragment.trim_start_matches('#'));
         set_timeout(move || stalled.set(true), std::time::Duration::from_secs(5));
     });
     let locked = move || session.locked();
@@ -133,12 +217,20 @@ pub fn Assessment() -> impl IntoView {
             </Show>
         </Show>
         <p class="notice" role="status">{move || session.notice.get()}</p>
+        <StorageBanner session=session diagnostics=diagnostics />
 
-        <section class="card" aria-labelledby="question-heading">
+        <div class="beside">
+        <section class="card" aria-labelledby="question-heading" on:wheel=on_wheel>
             <h2 id="question-heading">
                 {move || now.with(|f| format!("Item {}", f.number))}
             </h2>
-            <p class="statement" aria-live="polite">{move || now.with(|f| f.text.clone())}</p>
+            <p
+                class="statement"
+                aria-live="polite"
+                title="Rate how accurately this statement describes you: choose the answer (1 to 5) that best reflects your usual behaviour."
+            >
+                {move || now.with(|f| f.text.clone())}
+            </p>
             <div class="responses" role="group" aria-label="How accurately does this describe you?">
                 {RESPONSES
                     .into_iter()
@@ -152,6 +244,7 @@ pub fn Assessment() -> impl IntoView {
                                     (now.with(|f| f.response) == Some(response)).to_string()
                                 }
                                 aria-keyshortcuts=key.to_string()
+                                title=hint(response, key)
                                 on:click=move |_| answer(session, response)
                             >
                                 <kbd aria-hidden="true">{key}</kbd>
@@ -178,10 +271,10 @@ pub fn Assessment() -> impl IntoView {
                 <button type="button" disabled=move || locked() || now.with(|f| f.response.is_none()) on:click=move |_| clear(session)>
                     "Clear answer"
                 </button>
-                <button type="button" disabled=move || locked() || !now.with(|f| f.can_undo) on:click=move |_| step(session, undo)>
+                <button type="button" disabled=move || locked() || !now.with(|f| f.can_undo) on:click=move |_| undo(session)>
                     "Undo"
                 </button>
-                <button type="button" disabled=move || locked() || !now.with(|f| f.can_redo) on:click=move |_| step(session, redo)>
+                <button type="button" disabled=move || locked() || !now.with(|f| f.can_redo) on:click=move |_| redo(session)>
                     "Redo"
                 </button>
             </div>
@@ -194,16 +287,47 @@ pub fn Assessment() -> impl IntoView {
                     value=move || now.with(|f| f.answered)
                 ></progress>
             </label>
+            <p class="meta">
+                <span>{move || remaining().map(|t| format!("About {} left", t.trim_start_matches('~')))}</span>
+                <span role="status">{move || session.flash.get()}</span>
+            </p>
             <Show when=move || now.with(|f| f.complete)>
                 <p class="actions">
                     <a class="primary" href="/results">"All answered: see your results"</a>
                 </p>
             </Show>
         </section>
+        <Show when=move || live.get()>
+            <LiveResults session=session />
+        </Show>
+        </div>
+
+        <div class="actions">
+            <button
+                type="button"
+                class="live-toggle"
+                aria-pressed=move || live.get().to_string()
+                on:click=move |_| live.update(|on| *on = !*on)
+            >
+                "Live results"
+            </button>
+            <button
+                type="button"
+                on:click=move |_| {
+                    headerless.update(|h| *h = !*h);
+                    browser::hide_header(headerless.get_untracked());
+                }
+            >
+                {move || if headerless.get() { "Show header" } else { "Hide header" }}
+            </button>
+            <InstallButton diagnostics=diagnostics />
+            <Palette session=session />
+        </div>
 
         <Protocol session=session />
         <ItemMap session=session />
         <YourData session=session />
+        <Diagnostics session=session diagnostics=diagnostics />
     }
 }
 
@@ -264,7 +388,7 @@ fn ItemMap(session: Session) -> impl IntoView {
         })
     };
     view! {
-        <details on:toggle=move |_| open.update(|o| *o = !*o)>
+        <details id="item-map" on:toggle=move |_| open.update(|o| *o = !*o)>
             <summary>"Item map"</summary>
             <div class="item-map">{move || open.get().then(items)}</div>
         </details>
@@ -277,7 +401,6 @@ fn YourData(session: Session) -> impl IntoView {
     let pasted = RwSignal::new(String::new());
     let outcome = RwSignal::new(String::new());
     let confirming = RwSignal::new(false);
-    let persisted = RwSignal::new(None::<bool>);
     let restore = move |name: &str, bytes: &[u8]| {
         session.edit(|s: &mut AppState| {
             outcome.set(match import_backup(&mut s.questionnaire, bytes) {
@@ -287,36 +410,16 @@ fn YourData(session: Session) -> impl IntoView {
         });
     };
     let backup = move |_| {
-        session
-            .state
-            .with_untracked(|s| match export_to_compressed_bson(&s.questionnaire) {
-                Ok(bytes) => trigger_binary_download(
-                    "ipip_neo_assessment_backup.bson",
-                    &bytes,
-                    "application/octet-stream",
-                ),
-                Err(error) => outcome.set(format!("No backup was made: {error}")),
-            });
+        if let Err(error) = session.backup() {
+            outcome.set(format!("No backup was made: {error}"));
+        }
     };
-    let check_storage = move || persisted.set(query_storage_diagnostics().is_persisted);
 
     view! {
-        <details on:toggle=move |_| check_storage()>
+        <details id="your-data">
             <summary>"Your data"</summary>
-            <p>
-                {move || match persisted.get() {
-                    Some(true) => "This browser has promised to keep your answers.",
-                    Some(false) => "This browser may clear your answers when it runs short of space. Keep a backup.",
-                    None => "Your answers are saved in this browser only.",
-                }}
-            </p>
+            <p>"Your answers are saved in this browser only."</p>
             <div class="actions">
-                <Show when=move || persisted.get() == Some(false)>
-                    <button type="button" on:click=move |_| {
-                        request_persistent_storage();
-                        set_timeout(check_storage, std::time::Duration::from_secs(1));
-                    }>"Ask the browser to keep them"</button>
-                </Show>
                 <button type="button" on:click=backup>"Download a backup"</button>
             </div>
             <p>
@@ -362,5 +465,24 @@ fn YourData(session: Session) -> impl IntoView {
                 </Show>
             </div>
         </details>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn time_left_follows_the_pace_of_the_latest_answers() {
+        assert_eq!(time_remaining(&[0.0, 4000.0], 10), None);
+        assert_eq!(time_remaining(&[0.0, 4000.0, 8000.0], 0), None);
+        assert_eq!(
+            time_remaining(&[0.0, 4000.0, 8000.0], 10).as_deref(),
+            Some("~40s")
+        );
+        assert_eq!(
+            time_remaining(&[0.0, 90_000.0, 180_000.0], 5).as_deref(),
+            Some("~2m 30s")
+        );
     }
 }

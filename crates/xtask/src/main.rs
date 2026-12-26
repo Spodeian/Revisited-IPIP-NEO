@@ -18,6 +18,14 @@ const HEAD: &str = "<link rel=\"stylesheet\" href=\"/kit.css\">\
     <link rel=\"manifest\" href=\"/manifest.json\">\
     <meta name=\"theme-color\" content=\"#121212\">\
     <script type=\"module\">\
+    const changed = () => dispatchEvent(new Event('ipip-storage'));\
+    const persisted = kept => { window.__storagePersisted = kept; changed(); };\
+    let install;\
+    addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; window.__pwaInstallAvailable = true; changed(); });\
+    window.__triggerPWAInstall = () => { install?.prompt(); install = null; window.__pwaInstallAvailable = false; changed(); };\
+    window.__pwaInstalled = matchMedia('(display-mode: standalone)').matches;\
+    window.__requestPersistentStorage = () => navigator.storage?.persist?.().then(persisted);\
+    navigator.storage?.persisted?.().then(persisted);\
     import init, { hydrate } from '/pkg/web.js';\
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');\
     if ('caches' in window) caches.keys().then(keys => keys\
