@@ -3,13 +3,15 @@
 use std::time::Duration;
 
 use leptos::prelude::*;
-use shared::{AppState, SavedState, prepare_loaded_state, store_options};
+use shared::{
+    AppState, SavedState, export_to_compressed_bson, prepare_loaded_state, store_options,
+};
 #[cfg(feature = "hydrate")]
 use shared::{DEDICATED_STORAGE_KEY, LEGACY_APP_KEY};
-use spodeian_persist::StoreHandle;
 use spodeian_persist::app_store::SaveOutcome;
 #[cfg(feature = "hydrate")]
 use spodeian_persist::{AppStore, StorageError};
+use spodeian_persist::{StoreHandle, trigger_binary_download};
 
 use crate::browser;
 
@@ -32,6 +34,13 @@ pub struct Session {
     pub status: RwSignal<Status>,
     /// What the visitor should be told about saving or their last action.
     pub notice: RwSignal<String>,
+    /// "Saved", "Undone" or "Redone", shown for a moment.
+    pub flash: RwSignal<&'static str>,
+    /// Set once a save finds storage full: whether dropping old undo steps freed any room.
+    pub full: RwSignal<Option<bool>>,
+    /// When this visit's latest answers were given, in milliseconds.
+    pub answered_at: RwSignal<Vec<f64>>,
+    flashes: StoredValue<u32>,
     store: StoredValue<Option<StoreHandle<SavedState>>, LocalStorage>,
 }
 
@@ -42,6 +51,10 @@ impl Session {
             state: RwSignal::new(AppState::default()),
             status: RwSignal::new(Status::Loading),
             notice: RwSignal::new(String::new()),
+            flash: RwSignal::new(""),
+            full: RwSignal::new(None),
+            answered_at: RwSignal::new(Vec::new()),
+            flashes: StoredValue::new(0),
             store: StoredValue::new_local(None),
         };
         // Effects only run in the browser.
@@ -97,16 +110,67 @@ impl Session {
                 ),
             }
         }
-        if let Some(SaveOutcome::Failed(error)) = store.take_outcome() {
+        let outcome = store.take_outcome();
+        if matches!(outcome, Some(SaveOutcome::Saved)) && self.flash.get_untracked().is_empty() {
+            self.announce("Saved");
+        }
+        if let Some(SaveOutcome::Failed(error)) = outcome {
             let full = error.to_string().contains("QuotaExceeded");
+
             // Retry only if dropping old undo steps made it smaller.
-            if full && self.compact() {
+            let freed = full && self.compact();
+            if full {
+                self.full
+                    .update(|was| *was = Some(freed || *was == Some(true)));
+            }
+            if freed {
                 self.save();
             } else {
                 self.notice
                     .set("Your last change could not be saved. Download a backup.".into());
             }
         }
+    }
+
+    /// Shows `what` for two seconds.
+    pub fn announce(self, what: &'static str) {
+        self.flash.set(what);
+        self.flashes.update_value(|n| *n = n.wrapping_add(1));
+        let mine = self.flashes.get_value();
+        set_timeout(
+            move || {
+                if self.flashes.try_get_value() == Some(mine) {
+                    self.flash.set("");
+                }
+            },
+            Duration::from_secs(2),
+        );
+    }
+
+    /// Records the current profile so that later results can be compared with it.
+    pub fn snapshot(self) {
+        self.edit(|s| {
+            let label = format!("Snapshot {}", s.profile_history.len() + 1);
+            let items = format!(
+                "{} items, {}",
+                s.questionnaire.answered_count(),
+                s.questionnaire.admin_mode.short_label()
+            );
+            s.record_profile_snapshot(label, items);
+        });
+    }
+
+    /// Downloads the compressed backup of the answers.
+    pub fn backup(self) -> Result<(), String> {
+        self.state.with_untracked(|s| {
+            let bytes = export_to_compressed_bson(&s.questionnaire)?;
+            trigger_binary_download(
+                "ipip_neo_assessment_backup.bson",
+                &bytes,
+                "application/octet-stream",
+            );
+            Ok(())
+        })
     }
 
     fn compact(self) -> bool {

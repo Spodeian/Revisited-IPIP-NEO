@@ -35,3 +35,17 @@ tr[data-level="Facet"] summary { padding-inline-start: 1.5rem; }
 .gauge-track, .gauge-zero { fill: var(--sk-text-secondary); stroke: var(--sk-text-secondary); }
 .gauge-band { fill: var(--sk-accent); opacity: 0.4; }
 .gauge-score { fill: var(--sk-text-primary); }
+.meta { display: flex; min-height: 1.5rem; margin-block: 0.5rem 0; color: var(--sk-text-secondary); }
+.meta span:not(:empty) { margin-inline-end: 1rem; }
+html[data-hide-header] body > header { display: none; }
+.live table { font-size: 0.85rem; }
+.live { max-height: 80vh; overflow: auto; }
+@media (min-width: 64rem) {
+  .sk-main:has(.live) { max-width: 100rem; }
+  .beside:has(.live) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+}
+@media (max-width: 63.99rem) { .live, .live-toggle { display: none; } }
+.palette { color: var(--sk-text-primary); background: var(--sk-background); border: 1px solid var(--sk-text-secondary); border-radius: 0.5rem; width: min(30rem, 90vw); }
+.palette input { width: 100%; }
+.palette ul { list-style: none; padding: 0; display: grid; gap: 0.25rem; }
+.palette li button { width: 100%; text-align: start; }

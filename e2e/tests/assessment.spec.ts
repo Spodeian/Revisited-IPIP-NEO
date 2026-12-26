@@ -146,6 +146,103 @@ test("the skip link's fragment is not read as shared answers", async ({ page }) 
   await expect(page.getByText("1 of 221 answered")).toBeVisible();
 });
 
+test("arrows and the scroll wheel step through the items, and changes are announced", async ({ page }) => {
+  await open(page);
+  await response(page, "Agree").click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await page.keyboard.press("ArrowUp");
+  await item(page, 1);
+  await page.keyboard.press("ArrowDown");
+  await item(page, 2);
+  await page.locator(".card .statement").hover();
+  await page.mouse.wheel(0, 120);
+  await item(page, 3);
+  // Zooming and sideways swipes stay the browser's: the event is not cancelled.
+  const cancelled = await page.locator(".card .statement").evaluate((el) =>
+    [{ deltaY: 120, ctrlKey: true }, { deltaX: 120 }].map(
+      (init) => !el.dispatchEvent(new WheelEvent("wheel", { ...init, bubbles: true, cancelable: true })),
+    ),
+  );
+  expect(cancelled).toEqual([false, false]);
+  await item(page, 3);
+  // A second turn within the cooldown is ignored, so wait it out by polling.
+  await expect
+    .poll(async () => {
+      await page.mouse.wheel(0, -120);
+      return page.locator("#question-heading").textContent();
+    })
+    .toBe("Item 2");
+  await page.keyboard.press("Control+z");
+  await expect(page.getByText("Undone", { exact: true })).toBeVisible();
+  await page.keyboard.press("Control+y");
+  await expect(page.getByText("Redone", { exact: true })).toBeVisible();
+  await expect(response(page, "Agree")).toHaveAttribute("title", /Agree \(\+0\.5 points\)/);
+});
+
+test("the time left, live results and a hidden header", async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  for (const n of [2, 3, 4]) {
+    await page.keyboard.press("4");
+    await item(page, n);
+    await page.clock.fastForward(4000);
+  }
+  await expect(page.getByText(/^About .+ left$/)).toBeVisible();
+  await page.getByRole("button", { name: "Live results" }).click();
+  await expect(page.getByRole("complementary", { name: "Live results" }).getByRole("row")).toHaveCount(38);
+  await page.getByRole("button", { name: "Hide header" }).click();
+  await expect(page.locator("body > header")).toBeHidden();
+  await page.getByRole("button", { name: "Show header" }).click();
+  await expect(page.locator("body > header")).toBeVisible();
+});
+
+test("the command palette runs commands here and on the other page", async ({ page }) => {
+  await open(page);
+  const theme = () => page.locator("html").getAttribute("data-theme");
+  const before = await theme();
+  await page.keyboard.press("Control+k");
+  await page.getByRole("searchbox", { name: "Filter commands" }).fill("theme");
+  await page.keyboard.press("Enter");
+  await expect.poll(theme).not.toBe(before);
+  await page.keyboard.press("Control+k");
+  await page.getByRole("button", { name: "Preview a JSON export" }).click();
+  await expect(page).toHaveURL(/\/results#export-preview$/);
+  await expect(page.getByRole("textbox", { name: "Export text" })).toHaveValue(/^\s*\{/);
+  await page.getByRole("combobox", { name: "Format" }).press("Escape");
+  await expect(page).toHaveURL(/\/results#export-preview$/);
+  await page.getByRole("heading", { level: 1 }).click();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/assessment$/);
+  await expect(response(page, "Agree")).toBeEnabled();
+  await page.getByRole("button", { name: "Commands" }).click();
+  // Escape closes the palette, and nothing behind it reacts to keys while it is open.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await item(page, 1);
+});
+
+test("storage warnings, diagnostics and installing", async ({ page }) => {
+  await open(page);
+  const warning = page.getByRole("alert");
+  await expect(warning).toContainText("may clear your answers");
+  const download = page.waitForEvent("download");
+  await warning.getByRole("button", { name: "Save a backup" }).click();
+  expect((await download).suggestedFilename()).toBe("ipip_neo_assessment_backup.bson");
+  await warning.getByRole("button", { name: "Dismiss" }).click();
+  await expect(warning).toBeHidden();
+  await page.getByText("Storage and offline diagnostics").click();
+  await expect(page.getByText(/^Persistence: best effort/)).toBeVisible();
+  await page.evaluate(() => {
+    const event = new Event("beforeinstallprompt");
+    Object.assign(event, { prompt: () => ((window as any).prompted = true) });
+    dispatchEvent(event);
+  });
+  await page.getByRole("button", { name: "Install app" }).first().click();
+  await expect.poll(() => page.evaluate(() => (window as any).prompted)).toBe(true);
+  await expect(page.getByRole("button", { name: "Install app" })).toHaveCount(0);
+});
+
 const THEMES = ["light", "dark", "high-contrast-light", "high-contrast-dark"];
 
 for (const path of ["/", "/assessment", "/results", "/about", "/privacy", "/nowhere"]) {
@@ -158,8 +255,11 @@ for (const path of ["/", "/assessment", "/results", "/about", "/privacy", "/nowh
     if (path === "/assessment") {
       await expect(page.getByRole("button", { name: "Agree", exact: true })).toBeEnabled();
       await page.getByText("Your data").click();
-      await page.getByText("Item map").click();
+      await page.getByText("Item map", { exact: true }).click();
+      await page.getByText("Storage and offline diagnostics").click();
+      await page.getByRole("button", { name: "Live results" }).click();
     }
+    if (path === "/results") await page.getByText("Preview an export").click();
     for (const theme of THEMES) {
       await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
       const { violations } = await new AxeBuilder({ page }).analyze();

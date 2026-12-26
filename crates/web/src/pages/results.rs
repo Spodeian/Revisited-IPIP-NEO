@@ -1,3 +1,5 @@
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+use leptos::ev;
 use leptos::prelude::*;
 use shared::{
     QuestionnaireState, Row, encode_responses_to_url_code, export_shareable_summary_json,
@@ -7,6 +9,7 @@ use shared::{
 use spodeian_persist::{trigger_binary_download, trigger_text_download};
 
 use crate::browser;
+use crate::palette::Palette;
 use crate::session::{Session, Status};
 
 fn score_text(score: Option<f32>) -> String {
@@ -106,36 +109,105 @@ const FORMATS: [(Format, &str); 5] = [
     (Format::Html, "Printable report"),
 ];
 
+/// The export as text; compressed BSON is shown as base64, which the site can restore.
+fn content(format: Format, q: &QuestionnaireState) -> Result<String, String> {
+    Ok(match format {
+        Format::Csv => export_to_csv(q),
+        Format::Json => export_to_json(q),
+        Format::Bson => STANDARD.encode(export_to_compressed_bson(q)?),
+        Format::Svg => export_to_svg(q),
+        Format::Html => export_to_printable_html(q),
+    })
+}
+
 fn download(format: Format, q: &QuestionnaireState) -> Result<(), String> {
-    let text = |name, content: String, mime| trigger_text_download(name, &content, mime);
-    match format {
-        Format::Csv => text(
-            "ipip_neo_tga_results.csv",
-            export_to_csv(q),
-            "text/csv;charset=utf-8",
-        ),
-        Format::Json => text(
+    let (name, mime) = match format {
+        Format::Csv => ("ipip_neo_tga_results.csv", "text/csv;charset=utf-8"),
+        Format::Json => (
             "ipip_neo_tga_results.json",
-            export_to_json(q),
             "application/json;charset=utf-8",
         ),
-        Format::Bson => trigger_binary_download(
-            "ipip_neo_tga_results.bson",
-            &export_to_compressed_bson(q)?,
-            "application/octet-stream",
-        ),
-        Format::Svg => text(
-            "ipip_neo_tga_results.svg",
-            export_to_svg(q),
-            "image/svg+xml;charset=utf-8",
-        ),
-        Format::Html => text(
-            "ipip_neo_tga_report.html",
-            export_to_printable_html(q),
-            "text/html;charset=utf-8",
-        ),
-    }
+        Format::Bson => {
+            trigger_binary_download(
+                "ipip_neo_tga_results.bson",
+                &export_to_compressed_bson(q)?,
+                "application/octet-stream",
+            );
+            return Ok(());
+        }
+        Format::Svg => ("ipip_neo_tga_results.svg", "image/svg+xml;charset=utf-8"),
+        Format::Html => ("ipip_neo_tga_report.html", "text/html;charset=utf-8"),
+    };
+    trigger_text_download(name, &content(format, q)?, mime);
     Ok(())
+}
+
+/// The text an export would hold, before downloading it.
+#[component]
+fn Preview(session: Session) -> impl IntoView {
+    let open = RwSignal::new(false);
+    let chosen = RwSignal::new(1_usize);
+    let text = move || {
+        let format = FORMATS.get(chosen.get()).map(|(f, _)| *f)?;
+        open.get().then(|| {
+            session
+                .state
+                .with(|s| content(format, &s.questionnaire).unwrap_or_else(|e| e))
+        })
+    };
+    view! {
+        <details id="export-preview" on:toggle=move |_| open.update(|o| *o = !*o)>
+            <summary>"Preview an export"</summary>
+            <label>
+                "Format "
+                <select on:change=move |e| chosen.set(event_target_value(&e).parse().unwrap_or(1))>
+                    {FORMATS
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, (_, name))| view! { <option value=i selected=i == 1>{name}</option> })
+                        .collect_view()}
+                </select>
+            </label>
+            <textarea readonly rows="12" aria-label="Export text" prop:value=text></textarea>
+        </details>
+    }
+}
+
+/// The scores beside the questions, on wide screens.
+#[component]
+pub fn LiveResults(session: Session) -> impl IntoView {
+    let body = move || {
+        session.state.with(|s| {
+            rows(&s.questionnaire)
+                .into_iter()
+                .map(|row| {
+                    view! {
+                        <tr data-level=row.level.label()>
+                            <th scope="row">{row.name}</th>
+                            <td>{score_text(row.acc.normalized_score())}</td>
+                            <td>{gauge(&row)}</td>
+                            <td>{format!("{}/{}", row.acc.answered_count, row.acc.total_items)}</td>
+                        </tr>
+                    }
+                })
+                .collect_view()
+        })
+    };
+    view! {
+        <aside class="live scroll" tabindex="0" aria-label="Live results">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">"Construct"</th>
+                        <th scope="col">"Score"</th>
+                        <th scope="col">"Position"</th>
+                        <th scope="col">"Answered"</th>
+                    </tr>
+                </thead>
+                <tbody>{body}</tbody>
+            </table>
+        </aside>
+    }
 }
 
 #[component]
@@ -196,8 +268,18 @@ pub fn Results() -> impl IntoView {
         })
     };
 
+    Effect::new(move |_| {
+        let keys = window_event_listener(ev::keydown, |e| {
+            if e.key() == "Escape" && !browser::in_field(&e) && !browser::dialog_open() {
+                browser::go("/assessment");
+            }
+        });
+        on_cleanup(move || keys.remove());
+        browser::reveal(browser::fragment().trim_start_matches('#'));
+    });
+
     view! {
-        <p>{move || summary.get()}</p>
+        <p id="results-page">{move || summary.get()}</p>
         <Show when=move || session.status.get() == Status::Shared>
             <p class="notice" role="note">
                 "You are viewing shared results. Your own answers are untouched. "
@@ -206,6 +288,8 @@ pub fn Results() -> impl IntoView {
         </Show>
         <p class="notice" role="status">{move || session.notice.get()}</p>
         <Actions session=session compare=compare />
+        <Preview session=session />
+        <Palette session=session />
         <div class="scroll" tabindex="0" role="region" aria-label="Results table">
             {table}
         </div>
@@ -241,15 +325,7 @@ fn Actions(session: Session, compare: RwSignal<Option<String>>) -> impl IntoView
         browser::copy(json, say("Summary without your answers"));
     };
     let snapshot = move |_| {
-        session.edit(|s| {
-            let label = format!("Snapshot {}", s.profile_history.len() + 1);
-            let items = format!(
-                "{} items, {}",
-                s.questionnaire.answered_count(),
-                s.questionnaire.admin_mode.short_label()
-            );
-            s.record_profile_snapshot(label, items);
-        });
+        session.snapshot();
         done.set("Snapshot saved.".into());
     };
     let delete = move |_| {
