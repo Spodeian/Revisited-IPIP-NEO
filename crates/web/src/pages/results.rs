@@ -270,7 +270,7 @@ pub fn Results() -> impl IntoView {
 
     Effect::new(move |_| {
         let keys = window_event_listener(ev::keydown, |e| {
-            if e.key() == "Escape" && !browser::dialog_open() {
+            if e.key() == "Escape" && !browser::in_field(&e) && !browser::dialog_open() {
                 browser::go("/assessment");
             }
         });

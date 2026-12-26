@@ -45,7 +45,7 @@ html[data-hide-header] body > header { display: none; }
   .beside:has(.live) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
 }
 @media (max-width: 63.99rem) { .live, .live-toggle { display: none; } }
-.palette { color: var(--sk-text-primary); background: var(--sk-bg, Canvas); border: 1px solid var(--sk-text-secondary); border-radius: 0.5rem; width: min(30rem, 90vw); }
+.palette { color: var(--sk-text-primary); background: var(--sk-background); border: 1px solid var(--sk-text-secondary); border-radius: 0.5rem; width: min(30rem, 90vw); }
 .palette input { width: 100%; }
 .palette ul { list-style: none; padding: 0; display: grid; gap: 0.25rem; }
 .palette li button { width: 100%; text-align: start; }

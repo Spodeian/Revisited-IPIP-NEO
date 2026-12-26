@@ -157,6 +157,14 @@ test("arrows and the scroll wheel step through the items, and changes are announ
   await page.locator(".card .statement").hover();
   await page.mouse.wheel(0, 120);
   await item(page, 3);
+  // Zooming and sideways swipes stay the browser's: the event is not cancelled.
+  const cancelled = await page.locator(".card .statement").evaluate((el) =>
+    [{ deltaY: 120, ctrlKey: true }, { deltaX: 120 }].map(
+      (init) => !el.dispatchEvent(new WheelEvent("wheel", { ...init, bubbles: true, cancelable: true })),
+    ),
+  );
+  expect(cancelled).toEqual([false, false]);
+  await item(page, 3);
   // A second turn within the cooldown is ignored, so wait it out by polling.
   await expect
     .poll(async () => {
@@ -200,6 +208,9 @@ test("the command palette runs commands here and on the other page", async ({ pa
   await page.getByRole("button", { name: "Preview a JSON export" }).click();
   await expect(page).toHaveURL(/\/results#export-preview$/);
   await expect(page.getByRole("textbox", { name: "Export text" })).toHaveValue(/^\s*\{/);
+  await page.getByRole("combobox", { name: "Format" }).press("Escape");
+  await expect(page).toHaveURL(/\/results#export-preview$/);
+  await page.getByRole("heading", { level: 1 }).click();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/\/assessment$/);
   await expect(response(page, "Agree")).toBeEnabled();

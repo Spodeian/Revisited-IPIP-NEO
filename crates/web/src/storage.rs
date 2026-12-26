@@ -34,7 +34,7 @@ fn persist_button(label: &'static str) -> impl IntoView {
 /// A warning while the browser may drop the answers, or once it has run out of room.
 #[component]
 pub fn StorageBanner(session: Session, diagnostics: RwSignal<StorageDiagnostics>) -> impl IntoView {
-    let dismissed = RwSignal::new(None::<(bool, bool)>);
+    let dismissed = RwSignal::new(None::<(bool, Option<bool>)>);
     let state = move || {
         (
             diagnostics.with(|d| d.is_persisted == Some(false)),
@@ -43,16 +43,17 @@ pub fn StorageBanner(session: Session, diagnostics: RwSignal<StorageDiagnostics>
     };
     let shown = move || {
         let now = state();
-        (now.0 || now.1) && dismissed.get() != Some(now)
+        (now.0 || now.1.is_some()) && dismissed.get() != Some(now)
     };
     view! {
         <Show when=shown>
             <div class="notice actions" role="alert">
                 <span>
                     {move || match state() {
-                        (true, true) => "This browser may clear your answers, and its storage is full.",
-                        (true, false) => "This browser may clear your answers when it runs short of space.",
-                        _ => "Storage is full: older undo steps were dropped to make room.",
+                        (true, None) => "This browser may clear your answers when it runs short of space.",
+                        (true, Some(_)) => "This browser may clear your answers, and its storage is full.",
+                        (false, Some(true)) => "Storage is full: older undo steps were dropped to make room.",
+                        (false, _) => "Storage is full. Save a backup so that nothing is lost.",
                     }}
                 </span>
                 <button type="button" on:click=move |_| {
@@ -104,10 +105,10 @@ pub fn Diagnostics(session: Session, diagnostics: RwSignal<StorageDiagnostics>) 
                 <li>{move || diagnostics.with(|d| format!("Storage: {}", d.backend.label()))}</li>
                 <li>{depth}</li>
                 <li>
-                    {move || if session.full.get() {
-                        "Storage was full; undo history was compacted."
-                    } else {
-                        "Undo history is compacted only if storage fills."
+                    {move || match session.full.get() {
+                        Some(true) => "Storage was full; undo history was compacted.",
+                        Some(false) => "Storage was full, and there was no undo history to drop.",
+                        None => "Undo history is compacted only if storage fills.",
                     }}
                 </li>
                 <li>

@@ -117,14 +117,12 @@ fn redo(session: Session) {
 fn on_key(session: Session, event: &ev::KeyboardEvent) {
     // Typing in a field, or keys pressed in a dialog, are not shortcuts.
     // The live results panel keeps the arrow keys for scrolling.
-    let in_field = event
-        .target()
-        .and_then(|t| t.dyn_into::<Element>().ok())
-        .is_some_and(|e| {
-            matches!(e.tag_name().as_str(), "INPUT" | "TEXTAREA" | "SELECT")
-                || matches!(e.closest(".live"), Ok(Some(_)))
-        });
-    if in_field || event.alt_key() || browser::dialog_open() {
+    let scrolling = event.key().starts_with("Arrow")
+        && event
+            .target()
+            .and_then(|t| t.dyn_into::<Element>().ok())
+            .is_some_and(|e| matches!(e.closest(".live"), Ok(Some(_))));
+    if browser::in_field(&event) || scrolling || event.alt_key() || browser::dialog_open() {
         return;
     }
     let command = event.ctrl_key() || event.meta_key();
@@ -163,7 +161,9 @@ pub fn Assessment() -> impl IntoView {
     let live = RwSignal::new(false);
     let scroll = StoredValue::new((0.0_f64, 0.0_f64));
     let on_wheel = move |event: ev::WheelEvent| {
-        if !browser::roomy() {
+        // Ctrl or pinch zooms and a sideways swipe goes back: leave both to the browser.
+        let zoom = event.ctrl_key() || event.meta_key();
+        if zoom || event.delta_x().abs() >= event.delta_y().abs() || !browser::roomy() {
             return;
         }
         event.prevent_default();

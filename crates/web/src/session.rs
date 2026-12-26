@@ -36,8 +36,8 @@ pub struct Session {
     pub notice: RwSignal<String>,
     /// "Saved", "Undone" or "Redone", shown for a moment.
     pub flash: RwSignal<&'static str>,
-    /// Whether a save has found the browser's storage full.
-    pub full: RwSignal<bool>,
+    /// Set once a save finds storage full: whether dropping old undo steps freed any room.
+    pub full: RwSignal<Option<bool>>,
     /// When this visit's latest answers were given, in milliseconds.
     pub answered_at: RwSignal<Vec<f64>>,
     flashes: StoredValue<u32>,
@@ -52,7 +52,7 @@ impl Session {
             status: RwSignal::new(Status::Loading),
             notice: RwSignal::new(String::new()),
             flash: RwSignal::new(""),
-            full: RwSignal::new(false),
+            full: RwSignal::new(None),
             answered_at: RwSignal::new(Vec::new()),
             flashes: StoredValue::new(0),
             store: StoredValue::new_local(None),
@@ -116,11 +116,14 @@ impl Session {
         }
         if let Some(SaveOutcome::Failed(error)) = outcome {
             let full = error.to_string().contains("QuotaExceeded");
-            if full {
-                self.full.set(true);
-            }
+
             // Retry only if dropping old undo steps made it smaller.
-            if full && self.compact() {
+            let freed = full && self.compact();
+            if full {
+                self.full
+                    .update(|was| *was = Some(freed || *was == Some(true)));
+            }
+            if freed {
                 self.save();
             } else {
                 self.notice

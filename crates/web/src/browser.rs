@@ -190,3 +190,21 @@ pub fn hide_header(hide: bool) {
     #[cfg(not(feature = "hydrate"))]
     let _ = hide;
 }
+
+/// Whether a key was pressed in a form field, where it is not a shortcut.
+#[cfg_attr(not(target_arch = "wasm32"), allow(clippy::missing_const_for_fn))]
+pub fn in_field(event: &leptos::ev::KeyboardEvent) -> bool {
+    #[cfg(feature = "hydrate")]
+    {
+        use leptos::wasm_bindgen::JsCast;
+        event
+            .target()
+            .and_then(|t| t.dyn_into::<web_sys::Element>().ok())
+            .is_some_and(|e| matches!(e.tag_name().as_str(), "INPUT" | "TEXTAREA" | "SELECT"))
+    }
+    #[cfg(not(feature = "hydrate"))]
+    {
+        let _ = event;
+        false
+    }
+}
